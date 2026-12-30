@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import select
 
@@ -78,15 +78,7 @@ async def detail(request: Request, db: DB, user: Me, key: int) -> Result[Record]
 )
 async def download(db: DB, user: Me, key: int) -> FileResponse:
     row = await repo.owned(db, user.id, key)
-    path = pdf_store.paper_path(user.id, row.storage_key)
-    if not path.is_file():
-        raise HTTPException(404, "原文件缺失，请联系管理员检查存储")
-    return FileResponse(
-        path,
-        media_type="application/pdf",
-        filename=row.filename,
-        headers={"X-Content-Type-Options": "nosniff"},
-    )
+    return pdf_store.original(row)
 
 
 @router.patch("/papers/{key}", summary="更新题录、文件夹和标签")

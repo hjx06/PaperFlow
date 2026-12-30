@@ -134,3 +134,41 @@ CREATE TABLE paper_tags (
 CREATE INDEX ix_tag_papers ON paper_tags (user_id, tag_id, paper_id);
 
 UPDATE alembic_version SET version_num='0003' WHERE alembic_version.version_num = '0002';
+
+-- Running upgrade 0003 -> 0004
+
+CREATE TABLE annotations (
+    id INTEGER NOT NULL AUTO_INCREMENT,
+    user_id INTEGER NOT NULL,
+    paper_id INTEGER NOT NULL,
+    page INTEGER NOT NULL,
+    rects JSON NOT NULL,
+    quote TEXT NOT NULL,
+    note TEXT NOT NULL,
+    color VARCHAR(12) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (id),
+    FOREIGN KEY(user_id, paper_id) REFERENCES papers (user_id, id) ON DELETE CASCADE
+)CHARSET=utf8mb4;
+
+CREATE INDEX ix_annotation_page ON annotations (user_id, paper_id, page, id);
+
+CREATE TABLE reading_progress (
+    user_id INTEGER NOT NULL,
+    paper_id INTEGER NOT NULL,
+    page INTEGER NOT NULL,
+    position FLOAT NOT NULL,
+    mode VARCHAR(10) NOT NULL,
+    zoom FLOAT NOT NULL,
+    rotation INTEGER NOT NULL,
+    last_read DATETIME(6) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, paper_id),
+    FOREIGN KEY(user_id, paper_id) REFERENCES papers (user_id, id) ON DELETE CASCADE
+)CHARSET=utf8mb4;
+
+CREATE INDEX ix_recent_reading ON reading_progress (user_id, last_read, paper_id);
+
+UPDATE alembic_version SET version_num='0004' WHERE alembic_version.version_num = '0003';

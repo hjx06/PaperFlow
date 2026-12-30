@@ -60,6 +60,9 @@ async function run(save: boolean) {
         <p class="flex-1 min-w-0">
           {{ paper.filename }} · {{ paper.pages }} 页 · {{ bytes(paper.size) }}
         </p>
+        <RouterLink v-if="!paper.deleted_at" class="link" :to="'/reader/' + paper.id">
+          阅读
+        </RouterLink>
         <button class="link" @click="run(false)">下载原件</button>
       </div>
       <form v-if="!paper.deleted_at" class="stack" @submit.prevent="run(true)">

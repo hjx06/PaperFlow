@@ -26,3 +26,4 @@ models-cache/
 .vscode/
 Thumbs.db
 .DS_Store
+/frontend/public/pdfjs/

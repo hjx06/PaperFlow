@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.responses import HTMLResponse
 
-from app.api.v1 import admin, auth, library, users
+from app.api.v1 import admin, auth, library, reader, users
 from app.api.v1.system import router
 from app.core.config import ROOT, settings
 from app.core.exceptions import http_error, invalid
@@ -32,7 +32,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.3.0",
+    version="0.4.0",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
@@ -48,7 +48,14 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["X-Request-ID"],
 )
-for group in (router, auth.router, users.router, admin.router, library.router):
+for group in (
+    router,
+    auth.router,
+    users.router,
+    admin.router,
+    library.router,
+    reader.router,
+):
     app.include_router(group, prefix="/api/v1")
 app.mount(
     "/swagger",

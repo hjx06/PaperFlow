@@ -1,0 +1,400 @@
+@import "./text.css";
+.reader {
+  height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+  --desk: #e9e7e1;
+  --paperLine: #d5d1c8;
+}
+.dark .reader {
+  --desk: #292826;
+  --paperLine: #4d4a45;
+}
+.rbar,
+.paging,
+.rzoom,
+.finder,
+.selectionMenu,
+.selectionMenu button,
+.rfoot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.rbar,
+.finder,
+.rfoot {
+  flex: none;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 0 16px;
+  min-height: 57px;
+  z-index: 4;
+}
+.rbar h1 {
+  font: 600 18px/1.4 var(--serif);
+  flex: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  margin: 0 12px 0 6px;
+}
+.rbar button,
+.finder button,
+.notesPane .row button,
+.selectionMenu button,
+.contentsPane .row button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 33px;
+  height: 34px;
+  border-radius: 5px;
+  padding: 0 6px;
+}
+.rbar button:hover,
+.finder button:hover,
+.notesPane button:hover,
+.chapter:hover,
+.selectionMenu button:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+.rbar [aria-pressed="true"],
+.contentsPane [aria-pressed="true"] {
+  background: var(--hit);
+  color: var(--amber);
+}
+.rbar .moreReader {
+  display: none;
+}
+.paging,
+.rzoom {
+  padding: 0 10px;
+  border-right: 1px solid var(--line);
+}
+.reader .paging input,
+.reader .rzoom select,
+.reader .finder input[type="search"] {
+  height: 32px;
+  width: 48px;
+  margin: 0;
+  padding: 2px 6px;
+  text-align: center;
+  background: var(--bg);
+}
+.reader .rzoom select {
+  width: 78px;
+}
+.paging span,
+.finder span {
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 13px;
+}
+.reader .finder input[type="search"] {
+  text-align: left;
+  width: 280px;
+}
+.finder {
+  min-height: 48px;
+  justify-content: center;
+  gap: 12px;
+  z-index: 2;
+}
+.finder label,
+.notesPane label {
+  font-weight: 400;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.reader input[type="checkbox"] {
+  vertical-align: middle;
+  accent-color: var(--amber);
+}
+.readingBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+}
+.scrollPDF {
+  flex: 1;
+  min-width: 0;
+  background: var(--desk);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
+  outline-offset: -3px;
+}
+.paperStack {
+  position: relative;
+}
+.pdfSheet {
+  position: absolute;
+  background: white;
+  box-shadow:
+    0 1px 4px #0002,
+    0 0 0 1px var(--paperLine);
+  overflow: hidden;
+  isolation: isolate;
+}
+.pdfSheet canvas,
+.thumb canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.rside {
+  width: 286px;
+  overflow: auto;
+  padding: 18px;
+  background: var(--bg);
+  border-left: 1px solid var(--line);
+  flex: none;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.leftPane {
+  width: 220px;
+  border: 0;
+  border-right: 1px solid var(--line);
+}
+.contentsPane {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.contentsPane .row {
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.chapter {
+  text-align: left;
+  line-height: 1.55;
+  padding: 9px 0;
+}
+.thumbList {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}
+.thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  height: 194px;
+  width: 100%;
+  gap: 6px;
+  font-size: 12px;
+}
+.thumb div {
+  background: white;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.thumb[aria-current="true"] div {
+  outline: 2px solid var(--amber);
+}
+.notesPane h2,
+.noteDialog h2 {
+  font: 600 21px var(--serif);
+}
+.notesPane input[type="search"] {
+  margin: 12px 0;
+  height: 36px;
+}
+.notesPane label {
+  margin-bottom: 20px;
+  color: var(--muted);
+}
+.notesPane article {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.notesPane article .row {
+  gap: 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.notesPane article svg {
+  width: 16px;
+}
+.notesPane article .excerpt,
+.noteDialog blockquote {
+  display: block;
+  text-align: left;
+  border-left: 3px solid var(--ink);
+  font: 16px/1.5 var(--serif);
+  padding: 4px 10px;
+  margin: 6px 0;
+  max-height: 155px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.notesPane article p {
+  white-space: pre-wrap;
+  margin: 10px 0 0;
+  color: var(--text);
+  line-height: 1.75;
+}
+.notesPane .chosen .excerpt {
+  background: var(--hit);
+}
+.rfoot {
+  gap: 18px;
+  min-height: 29px;
+  border-top: 1px solid var(--line);
+  border-bottom: none;
+  font-size: 12px;
+  color: var(--muted);
+  z-index: 1;
+  white-space: nowrap;
+}
+.rfoot span:first-child {
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rstate {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 16px;
+  height: 100%;
+}
+.selectionMenu,
+.rnotice {
+  position: fixed;
+  background: var(--surface);
+  color: var(--text);
+  padding: 5px;
+  border: 1px solid var(--line);
+  box-shadow: 0 5px 22px #0003;
+  border-radius: 9px;
+  z-index: 10;
+}
+.selectionMenu button {
+  padding: 0 9px;
+}
+.selectionMenu svg {
+  width: 16px;
+}
+.rnotice {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 50px;
+  padding: 9px 15px;
+  width: max-content;
+  max-width: 92vw;
+}
+.noteDialog {
+  margin: auto;
+  width: min(460px, 94vw);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 22px;
+}
+.noteDialog::backdrop {
+  background: #17151166;
+}
+.noteDialog blockquote {
+  color: var(--muted);
+  background: var(--bg);
+  margin: 16px 0;
+  border-color: var(--amber);
+}
+.swatch {
+  background: var(--ink);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #201e18;
+}
+.swatch[aria-pressed="true"] {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+.noteDialog textarea {
+  margin: 18px 0;
+}
+@media (max-width: 1080px) {
+  .rbar .moreReader {
+    display: flex;
+  }
+  .rzoom {
+    display: none;
+  }
+  .rzoom.expanded {
+    display: flex;
+    position: absolute;
+    right: 8px;
+    top: 54px;
+    border: 1px solid var(--line);
+    padding: 8px;
+    background: var(--surface);
+    box-shadow: var(--shadow-menu);
+    border-radius: 8px;
+    gap: 2px;
+  }
+}
+@media (max-width: 949px) {
+  .rside {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(315px, 83vw);
+    z-index: 3;
+  }
+  .leftPane {
+    inset: 0 auto 0 0;
+  }
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: #1115;
+    z-index: 2;
+  }
+  .finder {
+    flex-wrap: wrap;
+    padding: 8px;
+    gap: 6px;
+  }
+}
+@media (max-width: 640px) {
+  .rbar {
+    padding: 0 6px;
+    gap: 1px;
+    justify-content: space-between;
+  }
+  .rbar h1 {
+    display: none;
+  }
+  .paging {
+    padding: 0;
+    border: 0;
+    gap: 1px;
+  }
+  .reader .paging input {
+    width: 37px;
+  }
+  .rbar button {
+    padding: 0 3px;
+    min-width: 29px;
+  }
+  .reader .finder input[type="search"] {
+    width: 100%;
+  }
+  .rfoot {
+    gap: 8px;
+    padding: 0 8px;
+  }
+}

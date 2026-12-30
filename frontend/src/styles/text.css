@@ -1,0 +1,111 @@
+.pdfSheet .textLayer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: clip;
+  text-align: initial;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  color-scheme: only light;
+  --min-font-size: 1;
+  --scale-round-x: 0.001px;
+  --scale-round-y: 0.001px;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.pdfSheet .textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.pdfSheet .textLayer ::selection {
+  background: #4285ed55;
+  color: transparent;
+}
+.pdfSheet .textLayer br::selection {
+  background: transparent;
+}
+.pdfSheet [data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+.pdfSheet [data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+.pdfSheet [data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
+}
+.inkLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.inkLayer i,
+.pdfLink {
+  position: absolute;
+}
+.pdfLink:hover,
+.pdfLink:focus-visible {
+  background: #75acff50;
+  outline: 1px solid #2365be;
+}
+.reader .gold {
+  --ink: #ffda54;
+}
+.reader .mint {
+  --ink: #76ddb6;
+}
+.reader .blue {
+  --ink: #86c7ff;
+}
+.reader .rose {
+  --ink: #ff9daa;
+}
+.reader .violet {
+  --ink: #c3a6fb;
+}
+.inkLayer i {
+  background: var(--ink);
+  opacity: 0.64;
+}
+.inkLayer .emphasis {
+  animation: flash 1.5s ease-out;
+  box-shadow: 0 1px #775113;
+}
+@keyframes flash {
+  0%,
+  45% {
+    outline: 2px solid #874911;
+    opacity: 1;
+  }
+}
+.inkLayer .match {
+  background: #6edcec66;
+  border-bottom: 2px solid #007281;
+  opacity: 1;
+}
+.inkLayer .current {
+  background: #ff9e4dbb;
+  outline: 1px solid #b34511;
+}
+.noText {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #252526dc;
+  color: white;
+  padding: 4px 10px;
+  border-radius: 5px;
+  white-space: nowrap;
+}

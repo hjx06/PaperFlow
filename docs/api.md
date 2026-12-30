@@ -1,6 +1,6 @@
-# PaperFlow API 0.3.0
+# PaperFlow API 0.4.0
 
-开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 38 个操作，其中第三阶段新增 18 个。
+开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 46 个操作，其中第四阶段新增 8 个。
 
 ## 调用规则
 
@@ -102,4 +102,31 @@ Authorization: Bearer <access_token>
 
 ```json
 {"code":31002,"message":"同一文件已在回收站","data":{"id":12,"trash":true},"request_id":"69d18a070f9341d392bff0c41cb2c73a"}
+```
+
+## 文献阅读
+
+以下接口都要求当前用户的 Bearer 令牌，管理员同样受归属限制。key 表示文献编号，mid 表示标记编号。跨用户、文献与标记不匹配、文献已回收或不存在均返回 404。参数越界返回 422。不允许提交 user_id。除二进制接口外继续使用统一响应。
+
+|方法与路径|行为|
+|---|---|
+|GET /papers/{key}/content|在库原件，application/pdf，原件缺失返回中文 404。原有 download 接口仍可取回本人回收站中的原件|
+|GET /papers/{key}/progress|返回位置、paper_id 和 last_read，从未打开时 data 为 null|
+|PUT /papers/{key}/progress|保存页码、比例、模式、缩放和旋转，允许回看前页|
+|GET /reading/recent?page=1&size=5|返回含 title、pages 的进度数组，按 last_read 和 paper_id 降序，每页最多 50 条|
+|GET /papers/{key}/annotations|按页码与编号升序返回标记数组|
+|POST /papers/{key}/annotations|201，返回新标记，包含 id、paper_id 和创建及更新时间|
+|PATCH /papers/{key}/annotations/{mid}|只允许更新 note 或 color，至少提供一个，返回更新后的标记|
+|DELETE /papers/{key}/annotations/{mid}|删除所属标记，成功 data 为 null|
+
+进度请求示例，position 取 0 至 1，mode 支持 width、page、custom，zoom 取 0.25 至 4，rotation 为 0、90、180 或 270。页码从 1 到实际总页数。
+
+```json
+{"page":2,"position":0.35,"mode":"custom","zoom":1.5,"rotation":0}
+```
+
+新增跨行标记示例，rects 支持 1 至 256 个正面积矩形，坐标为绝对值不超过一百万的有限数值。quote 去首尾空白后为 1 至 12000 字符，note 最多 8000 字符，可留空。颜色支持 gold、mint、blue、rose、violet。详情见架构中的坐标约定。
+
+```json
+{"page":2,"rects":[[50,590,450,610],[50,560,220,580]],"quote":"跨行原文摘录","note":"核对实验条件","color":"mint"}
 ```

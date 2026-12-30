@@ -266,6 +266,7 @@ function star(p: Paper) {
         </template>
         <template #after="{ paper: p }">
           <div class="row itemActions">
+            <RouterLink v-if="!trash" class="link" :to="'/reader/' + p.id">阅读</RouterLink>
             <button
               v-if="!trash"
               class="icon"

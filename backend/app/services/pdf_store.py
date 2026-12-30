@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pymupdf
 from fastapi import HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -159,3 +160,15 @@ async def save(db: AsyncSession, uid: int, file: UploadFile) -> Paper:
             tmp.unlink(missing_ok=True)
     except OSError as exc:
         raise HTTPException(503, "PDF 保存失败，请检查存储空间和目录权限") from exc
+
+
+def original(row: Paper) -> FileResponse:
+    path = paper_path(row.user_id, row.storage_key)
+    if not path.is_file():
+        raise HTTPException(404, "原文件缺失，请联系管理员检查存储")
+    return FileResponse(
+        path,
+        media_type="application/pdf",
+        filename=row.filename,
+        headers={"X-Content-Type-Options": "nosniff"},
+    )

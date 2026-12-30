@@ -1,6 +1,6 @@
 # PaperFlow · 研析智库
 
-基于 RAG 的学术文献智能问答与对比分析系统。第三阶段 0.3.0 已提供个人 PDF 文献库、用户认证、个人中心、管理员和系统状态。论文阅读、问答与对比仍在规划中。
+基于 RAG 的学术文献智能问答与对比分析系统。第四阶段 0.4.0 已提供 PDF 阅读、文内检索、高亮与批注、进度恢复、个人文献库、用户认证、个人中心和管理后台。问答与对比仍在规划中。
 
 ## 在本机启动
 
@@ -70,11 +70,20 @@ JWT_SECRET 由初始化脚本生成。LLM_API_KEY 可留空。存储目录相对
 
 扫描件只保存原件并读取已有元数据。当前没有 OCR、全文检索、永久删除或自动清空。存储目录需支持同卷硬链接，本机使用 NTFS。备份时一并保存数据库和 storage。刷新浏览器后需在列表核对导入结果，重传重复文件不会覆盖。
 
+## 在线阅读与批注
+
+从 [文献库](http://localhost:5173/library)、收藏、题录详情或工作台点击“阅读”。路径为 /reader/文献编号，也可追加 ?page=3 或 ?mark=标记编号。书签、缩略图和搜索跳转均在同一页面完成。返回箭头回到原列表，直接打开阅读地址时回到文献库。
+
+- Ctrl+F 搜索本篇。选中同一页内的文字，可复制、快速高亮或输入批注。批注面板支持检索、改色和删除。点击原文标记与右侧摘录可以双向定位。跨页选区需分开标记，扫描页不提供 OCR。
+- 工作台“继续阅读”按最后打开时间排列。滚动停下后自动保存，看到“进度已同步”再关闭标签页。回收站中不可继续阅读，恢复后保留原有标记。
+- 使用 Node 22.18 和 npm ci 安装锁定的 pdfjs-dist 5.4.624。Vite 启动及构建时从依赖中复制 CMap、标准字体、ICC 和 WASM 资源，打包同版本 Worker。部署需提供完整 dist 并保留 /pdfjs/ 与 /assets/。前端首次打开阅读器才加载 PDF.js。
+- 运行前端坐标回归时在 frontend 执行 `node --experimental-strip-types tests/location.mjs`。Edge 验收截图索引保存在本机 .runtime/stage4/index.html。
+
 ## 账号使用
 
 首次使用请通过 /register 创建普通用户，用户名以字母开头，3–32 位，密码需包含字母和数字且至少 8 位。可用用户名或邮箱登录。工作区右上角头像菜单可进入个人设置、切换主题或退出。系统状态位于 /settings?tab=system。上传头像时选择图片后再确认上传。修改密码会退出所有设备。
 
-本机已迁移到 0003。更新旧版环境时，先执行 setup.ps1 更新依赖，将 backend/.env 的 TOKEN_MINUTES 设为 20，确认目标库和备份，再在 backend 执行 Alembic 升级。第三阶段新增 PyMuPDF 1.26.7，前端无需新增依赖。
+本机已迁移到 0004。更新旧版环境时，先执行 setup.ps1 更新依赖，将 backend/.env 的 TOKEN_MINUTES 设为 20，确认目标库和备份，再在 backend 执行 Alembic 升级。后端沿用 PyMuPDF，前端需要更新依赖。
 
 ### 创建管理员
 
@@ -97,4 +106,4 @@ Set-Location ..
 .\backend\.venv\Scripts\ruff.exe check backend/app backend/tests
 ```
 
-迁移与测试只使用本机 3308 上的独立测试库。其他机器需先建库并在 .runtime/stage2.json 填写 DB_NAME、DB_USER、DB_PASSWORD 三个字符串。库名须以 paperflow_test_ 开头，后缀只含小写字母或数字，账号仅授权该测试库。直接在普通开发库运行 pytest 会跳过数据库用例。本轮 49 项后端测试通过，Edge 截图索引位于 .runtime/stage3/index.html，仅保存在本机。
+迁移与测试只使用本机 3308 上的独立测试库。其他机器需先建库并在 .runtime/stage2.json 填写 DB_NAME、DB_USER、DB_PASSWORD 三个字符串。库名须以 paperflow_test_ 开头，后缀只含小写字母或数字，账号仅授权该测试库。直接在普通开发库运行 pytest 会跳过数据库用例。本轮 66 项后端测试通过，Edge 截图索引位于 .runtime/stage4/index.html，仅保存在本机。

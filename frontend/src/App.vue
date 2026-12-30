@@ -6,6 +6,14 @@ const lib = useLibrary(),
   auth = useAuth();
 </script>
 <template>
-  <RouterView :key="$route.meta.private ? auth.user?.id : $route.path" />
+  <RouterView
+    :key="
+      $route.name === 'reader'
+        ? auth.user?.id + '-' + $route.fullPath
+        : $route.meta.private
+          ? auth.user?.id
+          : $route.path
+    "
+  />
   <ImportDialog v-if="lib.visible && auth.user" />
 </template>

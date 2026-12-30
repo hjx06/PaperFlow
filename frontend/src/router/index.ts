@@ -49,10 +49,37 @@ const views: Record<string, () => Promise<{ default: Component }>> = {
 import { useAuth } from "@/stores/auth";
 const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior(to) {
+  scrollBehavior(to, from, saved) {
+    if (saved) {
+      // 文献列表需要等待服务端分页结果再恢复滚动位置。
+      if (from.name === "reader" && saved.top > 0) {
+        const position = saved;
+        return new Promise<typeof saved>((resolve) => {
+          const check = () => {
+            if (document.documentElement.scrollHeight >= innerHeight + saved.top - 1) finish();
+          };
+          const observer = new ResizeObserver(check);
+          const timeout = setTimeout(finish, 3000);
+          function finish() {
+            observer.disconnect();
+            clearTimeout(timeout);
+            resolve(position);
+          }
+          observer.observe(document.body);
+        });
+      }
+      return saved;
+    }
+    if (from.name === "reader") return false;
     return to.hash ? { el: to.hash } : { top: 0 };
   },
   routes: [
+    {
+      name: "reader",
+      path: "/reader/:id",
+      meta: { private: true, title: "文献阅读" },
+      component: () => import("@/views/ReaderPage.vue"),
+    },
     { path: "/", component: () => import("@/views/HomePage.vue"), meta: { title: "研析智库" } },
     ...["login", "register"].map((path) => ({
       path: "/" + path,
@@ -70,11 +97,14 @@ const router = createRouter({
       component: AppLayout,
       meta: { private: true },
       children: [
-        ...pages.slice(0, 12).map(([path, title, icon]) => ({
-          path,
-          meta: { title, icon, admin: path === "admin" },
-          component: views[path] || Placeholder,
-        })),
+        ...pages
+          .slice(0, 12)
+          .filter(([path]) => path !== "reader/:id")
+          .map(([path, title, icon]) => ({
+            path,
+            meta: { title, icon, admin: path === "admin" },
+            component: views[path] || Placeholder,
+          })),
         {
           path: "admin/users",
           component: () => import("@/views/AdminUsers.vue"),
