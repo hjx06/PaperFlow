@@ -1,0 +1,14 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.34,<1
+SQLAlchemy[asyncio]>=2.0,<2.1
+alembic>=1.14,<2
+asyncmy>=0.2.10,<0.3
+cryptography>=44
+pydantic>=2,<3
+pydantic-settings>=2.7,<3
+httpx>=0.28,<1
+PyJWT>=2.10,<3
+argon2-cffi>=23
+pytest>=8,<10
+ruff>=0.11
+swagger-ui-py==25.7.1
