@@ -12,3 +12,6 @@ argon2-cffi>=23
 pytest>=8,<10
 ruff>=0.11
 swagger-ui-py==25.7.1
+email-validator==2.4.0
+pillow==13.0.0
+python-multipart==0.0.37

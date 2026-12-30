@@ -18,7 +18,7 @@ async def health(request: Request) -> Result[Health]:
 async def database(request: Request) -> Result[Health]:
     try:
         await check_database()
-    except Exception:
+    except Exception:  # noqa: BLE001  统一屏蔽不同驱动的连接异常
         # 驱动异常可能携带账号和主机名，将详细错误隔离在服务内部。
         raise HTTPException(503, "数据库未配置或连接失败") from None
     return Result(data=Health(), request_id=request.state.request_id)

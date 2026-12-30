@@ -1,6 +1,6 @@
 # PaperFlow · 研析智库
 
-基于 RAG 的学术文献智能问答与对比分析系统。第一阶段 0.1.0 已实现工程基础、界面框架和系统状态检查。论文阅读、问答与对比仍在规划中。
+基于 RAG 的学术文献智能问答与对比分析系统。第二阶段 0.2.0 已接入真实注册、会话、个人中心、管理员和系统状态。论文阅读、问答与对比仍在规划中。
 
 ## 在本机启动
 
@@ -11,7 +11,7 @@ Set-Location 'E:\学习\web课设\PaperFlow'
 .\scripts\start-dev.ps1
 ```
 
-打开 [首页](http://localhost:5173/)、[个人设置](http://localhost:5173/settings) 或 [Swagger](http://127.0.0.1:8000/docs)。启动脚本在后台运行，重复调用会检查进程身份。修改后端代码后停止再启动，Vite 支持热更新。
+打开 [注册](http://localhost:5173/register)、[登录](http://localhost:5173/login)、[首页](http://localhost:5173/)、[个人设置](http://localhost:5173/settings) 或 [Swagger](http://127.0.0.1:8000/docs)。启动脚本在后台运行，重复调用会检查进程身份。修改后端代码后停止再启动，Vite 支持热更新。
 
 ```powershell
 .\scripts\check-env.ps1
@@ -60,3 +60,32 @@ JWT_SECRET 由初始化脚本生成。LLM_API_KEY 可留空。存储目录相对
 - 本机默认 Python 为 3.12，执行测试请在 backend 使用 `.\.venv\Scripts\python.exe -m pytest -q`。
 - 前端在 frontend 运行 `npm run lint`、`npm run typecheck`、`npm run build`。单独部署 dist 时需要配置 SPA 回退和 /api 反向代理。
 
+
+## 第二阶段账号使用
+
+首次使用请通过 /register 创建普通用户，用户名以字母开头，3–32 位，密码需包含字母和数字且至少 8 位。可用用户名或邮箱登录。工作区右上角头像菜单可进入个人设置、切换主题或退出。系统状态位于 /settings?tab=system。上传头像时选择图片后再确认上传。修改密码会退出所有设备。
+
+本机已迁移到 0002。更新旧版环境时，先执行 setup.ps1 更新依赖，将 backend/.env 的 TOKEN_MINUTES 设为 20，确认目标库和备份，再在 backend 执行 Alembic 升级。新增 Pillow、python-multipart、email-validator，前端无需新增依赖。
+
+### 创建管理员
+
+在 MySQL 已启动的情况下，从项目根目录运行以下命令。选择未注册的用户名与邮箱，按提示输入两次密码，输入时终端不会回显。命令只创建新账号，不会提升已有用户权限。
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m app.cli.create_admin
+Set-Location ..
+```
+
+登录管理员后可访问 [管理概览](http://localhost:5173/admin) 和 [用户列表](http://localhost:5173/admin/users)。首个注册用户仍为普通用户。没有默认密码。生产环境请设置 ENVIRONMENT=production、独立随机 JWT_SECRET、HTTPS 和明确的 CORS_ORIGINS。开发地址使用同一主机名，避免混用 localhost 与 127.0.0.1 的 Cookie。
+
+### 完整测试
+
+本机已配置隔离库。在项目根目录运行以下命令。
+
+```powershell
+.\backend\.venv\Scripts\python.exe scripts/test-backend.py
+.\backend\.venv\Scripts\ruff.exe check backend/app backend/tests
+```
+
+迁移与测试只使用本机 3308 上的独立测试库。其他机器需先建库并在 .runtime/stage2.json 填写 DB_NAME、DB_USER、DB_PASSWORD 三个字符串。库名须以 paperflow_test_ 开头，后缀只含小写字母或数字，账号仅授权该测试库。直接在普通开发库运行 pytest 会跳过数据库用例。验收截图位于 .runtime/stage2/，仅保存在本机。

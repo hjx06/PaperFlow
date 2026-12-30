@@ -16,6 +16,7 @@ import {
   UserPlus,
   FileQuestion,
 } from "lucide-vue-next";
+import { ElMessage } from "element-plus";
 import AppLayout from "@/layouts/AppLayout.vue";
 import Placeholder from "@/views/Placeholder.vue";
 export const pages = [
@@ -35,25 +36,67 @@ export const pages = [
   ["register", "注册", UserPlus],
   ["404", "页面不存在", FileQuestion],
 ] as const;
+
+import type { Component } from "vue";
+const views: Record<string, () => Promise<{ default: Component }>> = {
+  dashboard: () => import("@/views/DashboardPage.vue"),
+  settings: () => import("@/views/SettingsPage.vue"),
+  admin: () => import("@/views/AdminPage.vue"),
+};
+import { useAuth } from "@/stores/auth";
 const router = createRouter({
   history: createWebHistory(),
+  scrollBehavior(to) {
+    return to.hash ? { el: to.hash } : { top: 0 };
+  },
   routes: [
+    { path: "/", component: () => import("@/views/HomePage.vue"), meta: { title: "研析智库" } },
+    ...["login", "register"].map((path) => ({
+      path: "/" + path,
+      component: () => import("@/views/AuthPage.vue"),
+      meta: { title: path === "login" ? "登录" : "注册" },
+    })),
+    { path: "/404", component: Placeholder, meta: { title: "页面不存在", icon: FileQuestion } },
     {
-      path: "/",
-      component: () => import("@/views/HomePage.vue"),
-      meta: { title: "研析智库" },
+      path: "/403",
+      component: () => import("@/views/ForbiddenPage.vue"),
+      meta: { title: "权限不足" },
     },
     {
       path: "/",
       component: AppLayout,
-      children: pages.map(([path, title, icon]) => ({
-        path,
-        meta: { title, icon },
-        component: path === "settings" ? () => import("@/views/SettingsPage.vue") : Placeholder,
-      })),
+      meta: { private: true },
+      children: [
+        ...pages.slice(0, 12).map(([path, title, icon]) => ({
+          path,
+          meta: { title, icon, admin: path === "admin" },
+          component: views[path] || Placeholder,
+        })),
+        {
+          path: "admin/users",
+          component: () => import("@/views/AdminUsers.vue"),
+          meta: { admin: true, title: "用户管理" },
+        },
+      ],
     },
     { path: "/:pathMatch(.*)*", redirect: "/404" },
   ],
+});
+// 首次导航先恢复 Cookie 对应的账号，避免登录页闪现。服务端仍独立检查每次请求。
+router.beforeEach(async (to, from) => {
+  const auth = useAuth();
+  if (!auth.ready) await auth.refresh();
+  if (to.meta.private && !auth.user) return { path: "/login", query: { redirect: to.fullPath } };
+  if (to.meta.private && from.meta.private && auth.user) {
+    try {
+      await auth.load();
+    } catch (e) {
+      if (auth.user) ElMessage.error((e as Error).message);
+      return false;
+    }
+  }
+  if (to.meta.admin && !auth.admin) return "/403";
+  if (auth.user && ["/login", "/register"].includes(to.path)) return "/dashboard";
 });
 router.afterEach((to) => {
   document.title = String(to.meta.title) + " · PaperFlow";

@@ -6,7 +6,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd());
   return {
     optimizeDeps: {
-      include: ["element-plus", "element-plus/es/components/button/style/css", "axios"],
+      include: ["element-plus", "element-plus/es/components/button/style/css", "axios","element-plus/es/components/dialog/style/css","element-plus/es/components/message/style/css"],
     },
     plugins: [vue(), tailwind()],
     resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },

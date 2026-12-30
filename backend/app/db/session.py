@@ -14,7 +14,7 @@ engine = (
         max_overflow=5,
         pool_timeout=4,
         pool_recycle=1800,
-        connect_args={"connect_timeout": 3},
+        connect_args={"connect_timeout": 3, "init_command": "SET time_zone = '+00:00'"},
         hide_parameters=True,
     )
     if url is not None
@@ -27,5 +27,19 @@ async def get_session() -> AsyncIterator[AsyncSession]:
     """每个请求共享一个事务，正常退出提交，异常退出自动回滚。"""
     if engine is None:
         raise HTTPException(503, "数据库未配置")
-    async with sessions.begin() as session:
-        yield session
+    # 文件系统不参与 SQL 事务。提交成功才清理旧头像，回滚则清理新文件。
+    committed = False
+    async with sessions() as session:
+        try:
+            async with session.begin():
+                yield session
+            committed = True
+        finally:
+            cleanup = session.info.get("old_avatar" if committed else "new_avatar")
+            if cleanup:
+                try:
+                    cleanup.unlink(missing_ok=True)
+                except OSError:
+                    import logging
+
+                    logging.getLogger("uvicorn.error").warning("头像文件清理失败")

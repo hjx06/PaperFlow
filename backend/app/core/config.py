@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     db_user: str = ""
     db_password: SecretStr = SecretStr("")
     jwt_secret: SecretStr = SecretStr("")
-    token_minutes: PositiveInt = 60
+    token_minutes: PositiveInt = 20
     llm_base_url: str = "https://api.deepseek.com"
     llm_api_key: SecretStr = SecretStr("")
     llm_model: str = "deepseek-chat"

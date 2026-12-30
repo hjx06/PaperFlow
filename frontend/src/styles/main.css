@@ -1,14 +1,14 @@
 @import "tailwindcss";
 :root {
-  --bg: #f8fafc;
+  --bg: #f7f9f8;
   --surface: white;
-  --text: #0f172a;
-  --muted: #586780;
-  --line: #e2e8f0;
-  --accent: #4f46e5;
-  --primary: #4f46e5;
-  --hover: #4338ca;
-  --soft: #eef2ff;
+  --text: #162c2a;
+  --muted: #59706f;
+  --line: #dce5e3;
+  --accent: #21695f;
+  --primary: #21695f;
+  --hover: #15534b;
+  --soft: #e5f2ed;
   --success: #047857;
   --danger: #b42332;
   --radius: 10px;
@@ -30,8 +30,8 @@
   --text: #edf2ff;
   --muted: #abb9d1;
   --line: #30394c;
-  --accent: #a5b4fc;
-  --soft: #282d51;
+  --accent: #8bd7c5;
+  --soft: #203c3b;
   --success: #5ee0af;
   --danger: #fda4af;
 }

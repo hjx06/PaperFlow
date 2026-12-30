@@ -2,26 +2,53 @@ import axios, { type AxiosRequestConfig } from "axios";
 import type { Result } from "@/types/api";
 const client = axios.create({
   baseURL: import.meta.env.VITE_API_BASE || "/api/v1",
-  timeout: 8000,
+  timeout: 15000,
+  withCredentials: true,
 });
-// 登录模块接入后由会话状态提供令牌，避免在此持久化凭据。
 let tokenProvider: () => string | undefined = () => undefined;
-export function setTokenProvider(provider: typeof tokenProvider) {
+let renew: () => Promise<boolean> = async () => false;
+export function setTokenProvider(provider: typeof tokenProvider, refresh: typeof renew) {
   tokenProvider = provider;
+  renew = refresh;
 }
 client.interceptors.request.use((config) => {
   const token = tokenProvider();
   if (token) config.headers.Authorization = "Bearer " + token;
   return config;
 });
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
 client.interceptors.response.use(
   (response) => response,
-  (error: unknown) => {
-    if (axios.isCancel(error)) return Promise.reject(error);
-    const message = axios.isAxiosError<Result<null>>(error)
-      ? error.response?.data?.message
-      : undefined;
-    return Promise.reject(new Error(message || "连接失败，请检查服务或网络"));
+  async (error: unknown) => {
+    if (axios.isCancel(error)) throw error;
+    if (axios.isAxiosError<Result<null>>(error)) {
+      const config = error.config as typeof error.config & { retried?: boolean };
+      const status = error.response?.status || 0;
+      // 登录、恢复、退出不递归刷新。迟到的 401 优先使用已轮换的令牌，只重放一次。
+      if (
+        status === 401 &&
+        config &&
+        !config.retried &&
+        tokenProvider() &&
+        !/^\/auth\/(login|register|refresh|logout)$/.test(config.url || "")
+      ) {
+        config.retried = true;
+        if (config.headers.Authorization !== "Bearer " + tokenProvider() || (await renew()))
+          return client.request(config);
+      }
+      throw new ApiError(
+        error.response?.data?.message || "服务暂时不可用，请检查网络后重试",
+        status,
+      );
+    }
+    throw error;
   },
 );
 export async function request<T>(config: AxiosRequestConfig): Promise<T> {
@@ -29,8 +56,19 @@ export async function request<T>(config: AxiosRequestConfig): Promise<T> {
   if (data.code !== 0) throw new Error(data.message);
   return data.data;
 }
-export function upload<T>(url: string, data: FormData, signal?: AbortSignal) {
-  return request<T>({ url, method: "POST", data, signal });
+export function upload<T>(
+  url: string,
+  data: FormData,
+  signal?: AbortSignal,
+  onProgress?: (value: number) => void,
+) {
+  return request<T>({
+    url,
+    method: "POST",
+    data,
+    signal,
+    onUploadProgress: (e) => onProgress?.(Math.round((e.progress ?? 0) * 100)),
+  });
 }
 export async function download(url: string, signal?: AbortSignal) {
   return (await client.get<Blob>(url, { responseType: "blob", signal })).data;

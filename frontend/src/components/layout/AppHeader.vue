@@ -1,26 +1,66 @@
 <script setup lang="ts">
-import { Menu, Search, Upload, UserRound } from "lucide-vue-next";
+import { Menu, LogOut, Settings, ShieldCheck, Palette, ChevronDown } from "lucide-vue-next";
 import ThemeToggle from "@/components/common/ThemeToggle.vue";
+import UserAvatar from "@/components/common/UserAvatar.vue";
 import { useUi } from "@/stores/ui";
-const ui = useUi();
+import { useAuth } from "@/stores/auth";
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+import { ElMessage } from "element-plus";
+const ui = useUi(),
+  auth = useAuth(),
+  router = useRouter(),
+  open = ref(false),
+  busy = ref(false);
+async function logout() {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    await auth.logout();
+    await router.replace("/login");
+    ElMessage.success("已退出登录");
+  } catch (e) {
+    ElMessage.error((e as Error).message);
+  } finally {
+    busy.value = false;
+  }
+}
+function blur(event: FocusEvent) {
+  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null))
+    open.value = false;
+}
 </script>
 <template>
   <header class="bar">
-    <button class="icon mobile" aria-label="打开导航" @click="ui.drawer = true">
-      <Menu />
-    </button>
+    <button class="icon mobile" aria-label="打开导航" @click="ui.drawer = true"><Menu /></button>
     <strong class="mr-auto">{{ $route.meta.title }}</strong>
-    <button disabled title="全局搜索尚未接入" aria-label="搜索尚未接入" class="search">
-      <Search />
-      <span>搜索文献 · 待接入</span>
-    </button>
-    <button disabled title="上传文献尚未接入" aria-label="上传尚未接入" class="primary">
-      <Upload />
-      <span>上传文献</span>
-    </button>
     <ThemeToggle />
-    <RouterLink class="icon" aria-label="登录" title="登录（尚未接入）" to="/login">
-      <UserRound />
-    </RouterLink>
+    <div v-if="auth.user" class="accountMenu" @focusout="blur" @keydown.esc="open = false">
+      <button class="row" :aria-expanded="open" aria-label="账号菜单" @click="open = !open">
+        <UserAvatar :user="auth.user" />
+        <ChevronDown />
+      </button>
+      <div v-if="open" class="popover panel" @click="open = false">
+        <strong>{{ auth.user.nickname || auth.user.username }}</strong>
+        <p>{{ auth.user.email }}</p>
+        <hr />
+        <RouterLink to="/settings">
+          <Settings />
+          个人资料
+        </RouterLink>
+        <RouterLink to="/settings?tab=appearance">
+          <Palette />
+          外观设置
+        </RouterLink>
+        <RouterLink v-if="auth.admin" to="/admin">
+          <ShieldCheck />
+          管理后台
+        </RouterLink>
+        <button :disabled="busy" @click="logout">
+          <LogOut />
+          退出登录
+        </button>
+      </div>
+    </div>
   </header>
 </template>
