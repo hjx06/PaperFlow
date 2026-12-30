@@ -1,6 +1,6 @@
 # PaperFlow · 研析智库
 
-基于 RAG 的学术文献智能问答与对比分析系统。第二阶段 0.2.0 已接入真实注册、会话、个人中心、管理员和系统状态。论文阅读、问答与对比仍在规划中。
+基于 RAG 的学术文献智能问答与对比分析系统。第三阶段 0.3.0 已提供个人 PDF 文献库、用户认证、个人中心、管理员和系统状态。论文阅读、问答与对比仍在规划中。
 
 ## 在本机启动
 
@@ -61,11 +61,20 @@ JWT_SECRET 由初始化脚本生成。LLM_API_KEY 可留空。存储目录相对
 - 前端在 frontend 运行 `npm run lint`、`npm run typecheck`、`npm run build`。单独部署 dist 时需要配置 SPA 回退和 /api 反向代理。
 
 
-## 第二阶段账号使用
+## 演示个人文献库
+
+1. 在首页按作者、题名或 DOI 搜索三篇公开示例，按年份筛选，点题名核对来源。首页示例保存在前端，与账号数据隔离。
+2. 点“导入自己的 PDF”，首次使用可先注册再登录。回到 [文献库](http://localhost:5173/library) 后选择或拖入两份内容不同的 PDF。一次最多十份，并行两份，单份默认上限 50 MB，由 MAX_FILE_MB 控制。关闭弹窗后可从侧栏查看当前队列。
+3. 打开“管理分组”新建文件夹和标签，点击题名修正作者、年份等字段。可全选本页批量移动、添加标签和回收。使用星标及组合筛选，刷新后下载原件。
+4. 检查 [工作台](http://localhost:5173/dashboard) 最近导入、[收藏](http://localhost:5173/favorites) 和 [回收站](http://localhost:5173/trash) 恢复。退出后换账号核对隔离。同一文件在其他账号可以独立导入。
+
+扫描件只保存原件并读取已有元数据。当前没有 OCR、全文检索、永久删除或自动清空。存储目录需支持同卷硬链接，本机使用 NTFS。备份时一并保存数据库和 storage。刷新浏览器后需在列表核对导入结果，重传重复文件不会覆盖。
+
+## 账号使用
 
 首次使用请通过 /register 创建普通用户，用户名以字母开头，3–32 位，密码需包含字母和数字且至少 8 位。可用用户名或邮箱登录。工作区右上角头像菜单可进入个人设置、切换主题或退出。系统状态位于 /settings?tab=system。上传头像时选择图片后再确认上传。修改密码会退出所有设备。
 
-本机已迁移到 0002。更新旧版环境时，先执行 setup.ps1 更新依赖，将 backend/.env 的 TOKEN_MINUTES 设为 20，确认目标库和备份，再在 backend 执行 Alembic 升级。新增 Pillow、python-multipart、email-validator，前端无需新增依赖。
+本机已迁移到 0003。更新旧版环境时，先执行 setup.ps1 更新依赖，将 backend/.env 的 TOKEN_MINUTES 设为 20，确认目标库和备份，再在 backend 执行 Alembic 升级。第三阶段新增 PyMuPDF 1.26.7，前端无需新增依赖。
 
 ### 创建管理员
 
@@ -88,4 +97,4 @@ Set-Location ..
 .\backend\.venv\Scripts\ruff.exe check backend/app backend/tests
 ```
 
-迁移与测试只使用本机 3308 上的独立测试库。其他机器需先建库并在 .runtime/stage2.json 填写 DB_NAME、DB_USER、DB_PASSWORD 三个字符串。库名须以 paperflow_test_ 开头，后缀只含小写字母或数字，账号仅授权该测试库。直接在普通开发库运行 pytest 会跳过数据库用例。验收截图位于 .runtime/stage2/，仅保存在本机。
+迁移与测试只使用本机 3308 上的独立测试库。其他机器需先建库并在 .runtime/stage2.json 填写 DB_NAME、DB_USER、DB_PASSWORD 三个字符串。库名须以 paperflow_test_ 开头，后缀只含小写字母或数字，账号仅授权该测试库。直接在普通开发库运行 pytest 会跳过数据库用例。本轮 49 项后端测试通过，Edge 截图索引位于 .runtime/stage3/index.html，仅保存在本机。

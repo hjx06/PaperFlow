@@ -10,12 +10,13 @@ import jwt
 import pytest
 from httpx import ASGITransport, AsyncClient
 from PIL import Image
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 
 from app.core.config import settings
 from app.core.security import signing_key
 from app.db.session import engine, sessions
 from app.main import app
+from app.models.library import Paper
 from app.models.user import User
 from app.schemas.accounts import Registration
 from app.services.accounts import attempts, register
@@ -59,6 +60,11 @@ async def client(
     ) as c:
         yield c
     async with sessions.begin() as db:
+        # 先清理测试文献，避免 MySQL 先级联删除仍被引用的文件夹。
+        owners = select(User.id).where(
+            User.username.in_([prefix, prefix + "a", prefix + "b", prefix + "x"])
+        )
+        await db.execute(delete(Paper).where(Paper.user_id.in_(owners)))
         await db.execute(
             delete(User).where(
                 User.username.in_([prefix, prefix + "a", prefix + "b", prefix + "x"])

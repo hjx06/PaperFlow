@@ -1,0 +1,354 @@
+.shelf {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.shelf h1,
+.sheet h2,
+.paperTitle,
+.citation h3,
+.shelf h2 {
+  font-family: var(--serif, Georgia, SimSun, serif);
+  line-height: 1.32;
+}
+.shelf h1 {
+  font-size: 30px;
+}
+.stats {
+  display: flex;
+  gap: 6%;
+  padding: 22px 0;
+  margin: 28px 0 40px;
+  border-block: 1px solid var(--line);
+  color: var(--muted);
+}
+.stats b {
+  display: inline-block;
+  color: var(--text);
+  font: bold 28px Georgia;
+  margin-left: 8px;
+}
+.stats a:hover,
+.paperTitle:hover,
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.link {
+  color: var(--accent);
+  font-weight: 500;
+  font-size: 14px;
+}
+.fold.importSide {
+  margin: 0 0 14px;
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.tools,
+.lookup,
+.papers li,
+.sheet .stack,
+.tags,
+.dropzone,
+.tagChoice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tools {
+  flex-wrap: wrap;
+}
+.tools select,
+.lookup,
+.sheet :is(input:not([type="checkbox"]), select, textarea) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px 12px;
+  height: 38px;
+  font-size: 14px;
+  min-width: 0;
+}
+.lookup {
+  flex: 1;
+  color: var(--muted);
+}
+.lookup input {
+  outline: none;
+  color: var(--text);
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+.lookup:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.selection.row {
+  min-height: 58px;
+  flex-wrap: wrap;
+  gap: 16px;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 12px 0;
+}
+.selection button:hover,
+.tags button:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+:is(.sheet, .shelf) input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  accent-color: var(--amber, #945c00);
+  cursor: pointer;
+  flex: none;
+}
+.papers,
+.blank {
+  border-top: 1px solid var(--text);
+}
+.papers li {
+  border-bottom: 1px solid var(--line);
+  gap: 18px;
+  padding: 18px 0;
+}
+.papers li:has(input:checked),
+.tagChoice:has(input:checked) {
+  background: var(--hit, #fff3cf);
+}
+.papers[aria-busy="true"] {
+  opacity: 0.64;
+}
+.entry {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.paperTitle,
+.citation h3 {
+  font-size: 19px;
+  text-align: left;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.entry p,
+.citation p,
+.sheet p,
+.groupRow {
+  font-size: 14px;
+  margin-top: 4px;
+}
+.entry p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.papers time {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.row.itemActions {
+  gap: 2px;
+}
+.itemActions [aria-pressed="true"] {
+  color: var(--amber, #945c00);
+}
+.tags {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tags button,
+.tagChoice {
+  font-size: 13px;
+  background: var(--soft);
+  border-radius: 4px;
+  padding: 2px 7px;
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.blank {
+  padding: 72px 0;
+  text-align: center;
+}
+.blank p {
+  margin-top: 10px;
+}
+.sheet {
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  width: min(520px, 95vw);
+  max-height: 92dvh;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.sheet.side {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.sheet::backdrop {
+  background: #12121166;
+}
+.sheet > div {
+  padding: 0 26px 26px;
+}
+.sheet header {
+  padding: 18px 0;
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+.sheet.side footer.actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.sheet .actions {
+  margin: 18px 0 0;
+  justify-content: flex-end;
+}
+.sheet .stack {
+  align-items: stretch;
+  flex-direction: column;
+  font-size: 14px;
+  gap: 14px;
+}
+.sheet :is(input:not([type="checkbox"]), textarea, select) {
+  width: 100%;
+  background: var(--bg);
+}
+.sheet label :is(input:not([type="checkbox"]), textarea, select) {
+  display: block;
+  margin-top: 4px;
+}
+.sheet .stack label textarea {
+  height: auto;
+  resize: vertical;
+}
+.sheet button,
+.shelf button:not(.paperTitle, .tags button) {
+  flex-shrink: 0;
+}
+.tagChoice {
+  display: inline-flex;
+  margin-right: 8px;
+  cursor: pointer;
+}
+.dropzone {
+  flex-direction: column;
+  width: 100%;
+  border: dashed 1px var(--muted);
+  padding: 32px 8px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.dropzone.drag,
+.dropzone:hover {
+  background: var(--soft);
+}
+.sheet .hint,
+.dropzone small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.sheet .hint {
+  margin: 12px 0 16px;
+}
+.queueRow,
+.groupRow {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.queueRow p {
+  font-size: 13px;
+}
+.sheet .failed,
+.sheet [role="alert"],
+.shelf .failed,
+.shelf [role="alert"] {
+  color: var(--danger);
+}
+.sheet .ok {
+  color: var(--success);
+}
+.citation a {
+  display: block;
+  margin: 8px 0;
+}
+@media (max-width: 680px) {
+  .lookup {
+    flex-basis: 100%;
+  }
+  .tools {
+    gap: 7px;
+  }
+  .tools .secondary,
+  .tools .primary,
+  .tools select {
+    flex: auto;
+    gap: 5px;
+    padding: 0 7px;
+  }
+  .selection.row {
+    gap: 10px;
+    font-size: 13px;
+  }
+  .papers li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 5px 10px;
+    padding: 14px 0;
+  }
+  .entry {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .papers time {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: start;
+  }
+  .papers li > input {
+    align-self: start;
+    margin-top: 5px;
+  }
+  .itemActions {
+    grid-column: 2/4;
+    justify-self: end;
+  }
+  .paperTitle {
+    font-size: 17px;
+  }
+  .sheet.side {
+    width: 100vw;
+    max-width: 100vw;
+  }
+  .sheet > div {
+    padding: 0 16px 18px;
+  }
+  .stats {
+    font-size: 14px;
+    justify-content: space-between;
+  }
+  .stats b {
+    display: block;
+    margin: 0;
+  }
+  .shelf h1 {
+    font-size: 23px;
+  }
+}

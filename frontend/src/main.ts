@@ -6,3 +6,5 @@ import "./styles/account.css";
 import App from "./App.vue";
 import router from "./router";
 createApp(App).use(createPinia()).use(router).mount("#app");
+import "./styles/library.css";
+import "./styles/edition.css";

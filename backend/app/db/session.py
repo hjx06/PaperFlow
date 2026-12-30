@@ -36,10 +36,12 @@ async def get_session() -> AsyncIterator[AsyncSession]:
             committed = True
         finally:
             cleanup = session.info.get("old_avatar" if committed else "new_avatar")
+            if not committed and session.info.get("new_paper"):
+                cleanup = session.info["new_paper"]
             if cleanup:
                 try:
                     cleanup.unlink(missing_ok=True)
                 except OSError:
                     import logging
 
-                    logging.getLogger("uvicorn.error").warning("头像文件清理失败")
+                    logging.getLogger("uvicorn.error").warning("存储文件清理失败")

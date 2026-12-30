@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
-import { ApiError, request, setTokenProvider } from "@/api/http";
+import { ApiError, request, setTokenProvider, invalidateRequests } from "@/api/http";
+import { useLibrary } from "./library";
 import { useUi } from "./ui";
 import type { Options, Person, Ticket, Identity } from "@/types/account";
 import { ElMessage } from "element-plus";
@@ -19,6 +20,8 @@ export const useAuth = defineStore("auth", () => {
   let generation = 0;
   function clear() {
     generation++;
+    invalidateRequests();
+    useLibrary().reset();
     token.value = undefined;
     user.value = undefined;
     options.value = undefined;

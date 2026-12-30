@@ -39,6 +39,9 @@ export const pages = [
 
 import type { Component } from "vue";
 const views: Record<string, () => Promise<{ default: Component }>> = {
+  library: () => import("@/views/LibraryPage.vue"),
+  favorites: () => import("@/views/LibraryPage.vue"),
+  trash: () => import("@/views/LibraryPage.vue"),
   dashboard: () => import("@/views/DashboardPage.vue"),
   settings: () => import("@/views/SettingsPage.vue"),
   admin: () => import("@/views/AdminPage.vue"),
@@ -87,7 +90,7 @@ router.beforeEach(async (to, from) => {
   const auth = useAuth();
   if (!auth.ready) await auth.refresh();
   if (to.meta.private && !auth.user) return { path: "/login", query: { redirect: to.fullPath } };
-  if (to.meta.private && from.meta.private && auth.user) {
+  if (to.path !== from.path && to.meta.private && from.meta.private && auth.user) {
     try {
       await auth.load();
     } catch (e) {

@@ -1,47 +1,73 @@
 <script setup lang="ts">
-import { Library, Columns3, NotebookPen, Settings, BookOpen, ArrowUpRight } from "lucide-vue-next";
+import { ref, watch } from "vue";
+import { FileUp } from "lucide-vue-next";
 import { useAuth } from "@/stores/auth";
-const auth = useAuth();
-const now = new Date(),
-  hour = now.getHours();
-const greeting = hour < 6 ? "夜深了" : hour < 12 ? "上午好" : hour < 18 ? "下午好" : "晚上好";
-const links = [
-  ["library", "文献库", Library],
-  ["comparison", "文献对比", Columns3],
-  ["notes", "科研笔记", NotebookPen],
-  ["settings", "个人设置", Settings],
-] as const;
+import { useLibrary } from "@/stores/library";
+import { overview } from "@/api/library";
+import type { Overview } from "@/types/library";
+import PaperList from "@/components/library/PaperList.vue";
+const auth = useAuth(),
+  lib = useLibrary(),
+  data = ref<Overview>(),
+  error = ref("");
+watch(
+  () => lib.revision,
+  async (_, __, cleanup) => {
+    const ctrl = new AbortController();
+    cleanup(() => ctrl.abort());
+    error.value = "";
+    try {
+      const res = await overview(ctrl.signal);
+      if (!ctrl.signal.aborted) data.value = res;
+    } catch (e) {
+      if (!ctrl.signal.aborted) error.value = (e as Error).message;
+    }
+  },
+  { immediate: true },
+);
 </script>
 <template>
-  <div class="desk">
-    <p class="eyebrow">
-      {{ now.toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "long" }) }}
+  <section class="shelf">
+    <div class="row justify-between">
+      <h1>{{ auth.user?.nickname || auth.user?.username }} 的书桌</h1>
+      <button class="primary" @click="lib.open">
+        <FileUp />
+        导入 PDF
+      </button>
+    </div>
+    <p v-if="error" role="alert">
+      {{ error }}
+      <button @click="lib.revision++">重试</button>
     </p>
-    <h1>{{ greeting }}，{{ auth.user?.nickname || auth.user?.username }}</h1>
-    <p>欢迎来到研析智库。先完善个人资料，选择适合你的工作区外观。</p>
-    <div class="shortcuts panel">
-      <RouterLink v-for="[path, title, icon] in links" :key="path" :to="'/' + path">
-        <component :is="icon" />
-        <div>
-          <strong>{{ title }}</strong>
-          <p>{{ path === "settings" ? "管理账号与偏好" : "规划中" }}</p>
-        </div>
-        <ArrowUpRight class="ml-auto" />
-      </RouterLink>
-    </div>
-    <h2>最近阅读</h2>
-    <section class="panel reading">
-      <div class="symbol"><BookOpen /></div>
-      <h3>还没有阅读记录</h3>
-      <p>文献管理和阅读器正在规划中，开放后可在这里继续阅读。</p>
-    </section>
-    <div class="guide row">
-      <Settings />
-      <div>
-        <h3>配置你的工作区</h3>
-        <p>跟随系统切换明暗主题，或让侧边栏默认折叠。</p>
+    <template v-else-if="data">
+      <div class="stats">
+        <RouterLink to="/library">
+          全部文献
+          <b>{{ data.total }}</b>
+        </RouterLink>
+        <RouterLink to="/favorites">
+          我的收藏
+          <b>{{ data.favorites }}</b>
+        </RouterLink>
+        <RouterLink to="/library?folder=0">
+          未分类
+          <b>{{ data.unfiled }}</b>
+        </RouterLink>
       </div>
-      <RouterLink class="secondary ml-auto" to="/settings?tab=appearance">设置外观</RouterLink>
-    </div>
-  </div>
+      <div class="row justify-between mb-4">
+        <h2>最近导入</h2>
+        <RouterLink class="link" to="/library">全部文献 →</RouterLink>
+      </div>
+      <PaperList
+        v-if="data.total"
+        :items="data.recent"
+        @open="$router.push({ path: '/library', query: { paper: $event.id } })"
+      />
+      <div v-else class="blank">
+        <h2>还没有导入文献</h2>
+        <p>导入 PDF 后，最近的五篇文献会出现在这里。</p>
+      </div>
+    </template>
+    <p v-else>正在加载文献…</p>
+  </section>
 </template>

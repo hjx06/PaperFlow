@@ -1,10 +1,10 @@
-# PaperFlow API 0.2.0
+# PaperFlow API 0.3.0
 
-开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 20 个操作，其中 17 个由第二阶段增加。
+开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 38 个操作，其中第三阶段新增 18 个。
 
 ## 调用规则
 
-普通接口返回 code、message、data 和 request_id，后者与 X-Request-ID 一致。成功 code 为 0。HTTP 异常 code 为 10000 加状态码，参数校验失败为 422 / 10001，内部异常为 500 / 20000。认证失败返回 401，权限不足或来源不受信任返回 403，资源不存在返回 404，重复注册和自禁用返回 409，图片超限返回 413，过于频繁返回 429。错误 data 为 null。
+普通接口返回 code、message、data 和 request_id，后者与 X-Request-ID 一致。成功 code 为 0。HTTP 异常 code 为 10000 加状态码，参数校验失败为 422 / 10001，内部异常为 500 / 20000。认证失败返回 401，权限不足或来源不受信任返回 403，资源不存在返回 404，重复注册和自禁用返回 409，图片超限返回 413，过于频繁返回 429。除重复导入外，错误 data 为 null。
 
 认证模块的四个 POST 需要可信浏览器 Origin，默认允许 http://localhost:5173、http://127.0.0.1:5173 和同源 Swagger。前端经 Vite 代理调用，直接使用 HTTP 客户端时需带 Origin 并保存 Cookie。个人中心、管理后台和 GET /auth/me 使用 Authorization Bearer。管理员接口还会依据数据库角色检查权限。
 
@@ -63,3 +63,43 @@
 |PATCH /admin/users/{id}/status|is_active 布尔值|更新后的 Person，禁用时撤销会话|
 
 没有开放管理员注册、用户角色变更、第三方登录或永久删除接口。
+
+## 个人文献库
+
+全部接口使用当前账号的 Bearer 凭证。普通用户和管理员都只能操作本人资源。跨账号和目标不存在统一返回 404。禁止指定 user_id。下表路径省略 /api/v1，示例 ID 需替换为本人记录。
+
+|方法与路径|请求与结果|
+|---|---|
+|POST /papers/upload|multipart/form-data 的 file 字段传一个 PDF。201 返回题录，空、损坏、伪装、零页或需密码返回 422，超限 413，保存失败 503|
+|GET /papers|返回 total 和 items。q 检索题名、作者、DOI、原文件名。folder=0 查未分类，正数查指定文件夹。可叠加 tag、year、favorite=true。trash=true 仅查回收站|
+|GET /papers/overview|返回 total、favorites、unfiled、recent 最近五篇、max_file_mb，统计排除回收站|
+|GET /papers/{key}|返回完整个人题录，包含 tags、页数、大小及原文件名|
+|PATCH /papers/{key}|仅更改传入的 title、authors、year、venue、doi、abstract、folder_id、tag_ids。文件夹传 null 解除，标签数组整体替换，空数组清空。标题不能为空，年份 1000 到 9999|
+|GET /papers/{key}/download|返回 application/pdf 与原文件名，缺失返回 404|
+|PUT /papers/{key}/favorite|传 {"favorite":true} 或 false，返回更新后题录。回收站文献编辑或收藏返回 409|
+|DELETE /papers/{key}、POST /papers/{key}/restore|分别软删除和恢复，返回命中的记录数，可重复请求|
+|POST /papers/batch|ids 含 1 到 100 个本人 ID。move 必传 folder_id，可为 null。tag 必传 tag_id，每篇最多 100 个标签。trash 和 restore 无需目标。失败整批回滚，成功返回去重后的目标数量|
+|GET、POST /folders 或 /tags|GET 按名称列出分组。POST 传 {"name":"信息检索"}，成功返回 201 和 id、name|
+|PATCH、DELETE /folders/{key} 或 /tags/{key}|PATCH 传 name 改名，去空白后 1 到 64 字符，重名 409。DELETE 保留文献，返回 null|
+
+GET /papers?folder=0&year=2025&favorite=true&sort=year&page=1&size=15 按年份降序，次序由 ID 降序稳定。sort 还可选 created 默认、updated、deleted 或 title 题名升序。每页默认 15，最多 50。空结果的 data 为 {"total":0,"items":[]}。
+
+PATCH /papers/12 可提交 {"year":2025,"folder_id":3,"tag_ids":[4,5]}。批量打标签的请求和响应示例如下。
+
+```http
+POST /api/v1/papers/batch
+Content-Type: application/json
+Authorization: Bearer <access_token>
+
+{"action":"tag","ids":[12,15],"tag_id":4}
+```
+
+```json
+{"code":0,"message":"操作成功","data":2,"request_id":"ce298e15aecf4d2b9e0cca2927fb6120"}
+```
+
+重复上传返回 HTTP 409。库内重复为 31001，提示查看已有文献。回收站重复为 31002，用户确认后调用恢复接口。
+
+```json
+{"code":31002,"message":"同一文件已在回收站","data":{"id":12,"trash":true},"request_id":"69d18a070f9341d392bff0c41cb2c73a"}
+```

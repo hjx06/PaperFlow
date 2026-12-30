@@ -69,28 +69,14 @@ async function submit() {
 </script>
 <template>
   <main class="authPage">
-    <header>
+    <header class="mast row">
       <BrandLink />
       <ThemeToggle />
     </header>
-    <section class="authStory">
-      <div class="eyebrow">研析智库 &nbsp; / &nbsp; PAPERFLOW</div>
-      <h2>
-        从一篇论文，
-        <br />
-        到一条清晰的研究脉络。
-      </h2>
-      <img src="/folio.svg" alt="" />
-    </section>
-    <section class="authBody">
+    <section class="authBody" :class="{ signup }">
       <form class="stack" @submit.prevent="submit">
         <div>
-          <h1>{{ signup ? "创建账号" : "欢迎回来" }}</h1>
-          <p>
-            {{
-              signup ? "注册 PaperFlow，开启你的科研工作区。" : "登录你的 PaperFlow 科研工作区。"
-            }}
-          </p>
+          <h1>{{ signup ? "创建账号" : "登录 PaperFlow" }}</h1>
         </div>
         <label>
           {{ signup ? "用户名" : "用户名或邮箱" }}

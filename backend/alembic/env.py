@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import context
 from app.core.config import settings
+from app.models import library  # noqa: F401  注册文献表元数据
 from app.models.user import User
 
 metadata = User.metadata
