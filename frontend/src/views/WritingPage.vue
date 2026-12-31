@@ -16,6 +16,8 @@ import { postStream } from "@/api/http";
 import { readStream } from "@/api/ai";
 import type { Results } from "@/api/retrieval";
 import { section, paragraph, order, changed, moveBy, risk } from "@/components/writing/structure";
+import { groupPages, budgets } from "@/components/writing/evidence";
+const siblings = ref<string[]>([]);
 import Evidence from "@/components/writing/Evidence.vue";
 import { lengthOf } from "@/components/writing/evidence";
 import Bibliography from "@/components/writing/Bibliography.vue";
@@ -344,7 +346,8 @@ async function remove() {
     void router.replace("/reviews");
   }
 }
-async function show(k: string, focus: string) {
+async function show(k: string, focus: string, group: string[] = [k]) {
+  siblings.value = group;
   if (dirty.value) await save();
   history.replaceState(
     {
@@ -529,7 +532,10 @@ void run(async () => {
       :doc="doc"
       :src="src"
       :notes="ns"
+      :plans="budgets(doc, ns)"
+      :editable="!past"
       @close="panel = ''"
+      @compress="(key) => run(() => prepare(key))"
       @locate="locate"
       @show="(k) => run(() => show(k, 'ref' + k))"
     />
@@ -765,16 +771,24 @@ void run(async () => {
               @compositionend="editText(p, $event)"
             />
             <p v-else :class="{ gap10: p.kind === '待考证' }">{{ p.text }}</p>
-            <small>{{ p.kind }}　{{ p.status }}　{{ risk(p.text) }}</small>
+            <details>
+              <summary>核对 · {{ p.status }}</summary>
+              {{ p.kind }} {{ risk(p.text) }}
+            </details>
             <button
-              v-for="k in p.refs"
+              v-for="{ k, keys } in groupPages(p.refs, src)"
               :id="p.id + k"
               :key="k"
-              @click="run(() => show(k, p.id + k))"
+              @click="run(() => show(k, p.id + k, keys))"
             >
               {{
                 src[k]
-                  ? "[" + number(k) + "] " + src[k].title.slice(0, 18) + " · p." + src[k].page
+                  ? "[" +
+                    number(k) +
+                    "] 第 " +
+                    src[k].page +
+                    " 页" +
+                    (keys.length > 1 ? " · " + keys.length + " 段" : "")
                   : "来源失效"
               }}
             </button>
@@ -820,6 +834,6 @@ void run(async () => {
         <RouterLink to="/notes">整理笔记</RouterLink>
       </section>
     </div>
-    <Proof v-if="proof" :source-key="proof" @close="proof = ''" />
+    <Proof v-if="proof" :source-key="proof" :siblings="siblings" @close="proof = ''" />
   </main>
 </template>

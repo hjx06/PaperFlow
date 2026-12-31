@@ -198,35 +198,51 @@ async def claim(db: AsyncSession, uid: int, key: int, b: Send, rid: str) -> tupl
     return call, (instructions(bool(data["section"])), prompt), (key, b.keys, ids)
 
 
+def parse_answer(raw: str) -> Answer:
+    def unique(pairs: list[tuple]) -> dict:
+        if len(dict(pairs)) != len(pairs):
+            raise ModelError("structure", "JSON 字段重复，请重新核对材料")
+        return dict(pairs)
+
+    fence = re.fullmatch(r"\s*```(?:json)?\s*(\{.*\})\s*```\s*", raw, re.I | re.S)
+    try:
+        data = json.loads(fence[1] if fence else raw, object_pairs_hook=unique)
+    except (json.JSONDecodeError, RecursionError):
+        raise ModelError(
+            "structure", "JSON 不完整或夹有额外内容，请缩短篇幅后重新预览"
+        ) from None
+    return Answer.model_validate(data)
+
+
 def compose(
     raw: str, doc: dict, section: str | None, keys: list[str], ids: list[int]
 ) -> dict:
-    answer = Answer.model_validate_json(raw)
+    answer = parse_answer(raw)
     targets = [s for s in doc["sections"] if not section or s["id"] == section]
     if len(answer.sections) != len(targets):
         raise ValueError("章节数不符")
     used = set()
     for index, (s, g) in enumerate(zip(targets, answer.sections, strict=True), 1):
         if g.index != index or not (g.paragraphs or g.gaps):
-            raise ValueError("章节错序或为空")
+            raise ValueError(f"第{index}节 章节错序或为空")
         arr = []
         for p in g.paragraphs:
             if max(p.refs) > len(keys):
-                raise ValueError("引用编号超出本次材料")
+                raise ValueError(f"第{index}节 引用编号超出本次材料")
             if len(p.refs) != len(set(p.refs)):
-                raise ValueError("段落重复引用同一编号")
+                raise ValueError(f"第{index}节 段落重复引用同一编号")
             if re.search(
                 r"[\[\]<>]|https?://|第\s*\d+\s*页|总冠军|(?<!不能)(?<!无法)(?<!不可)直接排名",
                 p.text,
             ):
-                raise ValueError("正文含编号、链接或不允许的格式")
+                raise ValueError(f"第{index}节 正文含编号、链接或不允许的格式")
             papers = {ids[i - 1] for i in p.refs}
             cross = p.kind == "综合推断" or re.search(
                 r"两篇论文|两项工作|两篇文献|两项研究|跨文献|两篇研究|两篇文章|both papers|both studies",
                 p.text,
             )
             if cross and len(papers) < 2:
-                raise ValueError("综合推断缺少另一篇证据")
+                raise ValueError(f"第{index}节 综合推断缺少另一篇证据")
             label = p.kind
             if p.kind == "分析推断":
                 label = "综合推断" if len(papers) > 1 else "单篇推断"
@@ -242,7 +258,7 @@ def compose(
             )
         for q in g.gaps:
             if not q.endswith(("？", "?")) or re.search(r"[\[\]<>]|https?://", q):
-                raise ValueError("证据缺口格式无效")
+                raise ValueError(f"第{index}节 证据缺口格式无效")
             arr.append(
                 {
                     "id": uuid4().hex,
@@ -292,9 +308,25 @@ async def publish(
         raise ModelError("stale", "来源已变化，原稿已保留") from None
     except ValidationError as exc:
         # 不把模型原文或输入值带入错误与日志。
-        code = exc.errors(
+        issue = exc.errors(
             include_input=False, include_context=False, include_url=False
-        )[0]["type"]
+        )[0]
+        code = issue["type"]
+        loc = issue["loc"]
+        where = "".join(
+            f"第{x + 1}节" if i == 1 else f"第{x + 1}项"
+            for i, x in enumerate(loc)
+            if isinstance(x, int)
+        )
+        field = next(
+            (
+                x
+                for x in reversed(loc)
+                if x
+                in ("refs", "text", "kind", "index", "gaps", "paragraphs", "sections")
+            ),
+            "结构",
+        )
         reason = {
             "json_invalid": "输出不是完整 JSON",
             "missing": "缺少必填字段",
@@ -303,9 +335,11 @@ async def publish(
             "string_too_long": "段落或问题过长",
             "too_long": "引用或段落数量超限",
         }.get(code, "字段类型或取值无效")
-        raise ModelError("structure", reason + "，工作稿已保留") from None
+        raise ModelError(
+            "structure", f"{where} {field} {reason}，请核对后重写相应章节 · {rid}"
+        ) from None
     except ValueError as exc:
-        if str(exc) in (
+        if re.sub(r"^第[0-9]+节 ", "", str(exc)) in (
             "章节数不符",
             "章节错序或为空",
             "引用编号超出本次材料",
@@ -316,7 +350,9 @@ async def publish(
             "未覆盖全部论文",
             "材料摘要变化",
         ):
-            raise ModelError("structure", str(exc) + "，未发布候选稿") from None
+            raise ModelError(
+                "structure", str(exc) + "，请单节重新预览 · " + rid
+            ) from None
         raise ModelError(
             "structure", "材料变化或稿件未通过引用校验，原稿已保留"
         ) from None

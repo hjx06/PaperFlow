@@ -108,20 +108,82 @@ async def recover() -> None:
         )
 
 
-async def summary(db: AsyncSession, f: Filters, uid: int | None = None) -> Report:
+def criteria(f: Filters, uid: int | None) -> list:
+    if f.start and f.end and (f.end < f.start or (f.end - f.start).days >= 366):
+        raise HTTPException(422, "请按时间顺序选择不超过 366 天的区间")
     clauses = []
     if uid is not None:
         clauses.append(Call.user_id == uid)
     if f.start:
         clauses.append(Call.started_at >= datetime.combine(f.start, time.min))
+    if f.end and f.end.year == 9999:
+        raise HTTPException(422, "结束日期超出范围")
     if f.end:
-        clauses.append(Call.started_at <= datetime.combine(f.end, time.max))
+        clauses.append(
+            Call.started_at < datetime.combine(f.end, time.min) + timedelta(days=1)
+        )
     if f.action:
         clauses.append(Call.action == f.action)
     if f.status:
         clauses.append(Call.status == f.status)
     if f.model:
         clauses.append(or_(Call.model == f.model, Call.requested_model == f.model))
+    if f.request_id:
+        clauses.append(Call.request_id == f.request_id)
+    return clauses
+
+
+async def summary(db: AsyncSession, f: Filters, uid: int | None = None) -> Report:
+    clauses = criteria(f, uid)
+
+    async def grouped(col: object) -> dict:
+        return {
+            k: v
+            for k, v in (
+                await db.execute(
+                    select(col, func.count()).where(*clauses).group_by(col)
+                )
+            ).all()
+            if k is not None
+        }
+
+    states = await grouped(Call.status)
+    day = func.date(Call.started_at)
+    trend = (
+        await db.execute(
+            select(
+                day,
+                func.count(),
+                func.sum(Call.total_tokens),
+                func.count(Call.total_tokens),
+            )
+            .where(*clauses)
+            .group_by(day)
+            .order_by(day.desc())
+            .limit(366)
+        )
+    ).all()
+    stats = (
+        await db.execute(
+            select(
+                func.sum(Call.input_tokens),
+                func.count(Call.input_tokens),
+                func.sum(Call.output_tokens),
+                func.count(Call.output_tokens),
+                func.avg(Call.first_ms),
+                func.count(Call.first_ms),
+                func.count(Call.elapsed_ms),
+                *(
+                    func.count(case((x < 1000, 1)))
+                    for x in [Call.first_ms, Call.elapsed_ms]
+                ),
+                *(
+                    func.count(case((x >= 10000, 1)))
+                    for x in [Call.first_ms, Call.elapsed_ms]
+                ),
+            ).where(*clauses)
+        )
+    ).one()
     count, success, tokens, known, avg = (
         await db.execute(
             select(
@@ -140,7 +202,40 @@ async def summary(db: AsyncSession, f: Filters, uid: int | None = None) -> Repor
         .offset((f.page - 1) * f.size)
         .limit(f.size)
     )
+    finished = count - states.get("running", 0)
+
+    def dist(n: int, a: int, b: int) -> list[int]:
+        return [a, n - a - b, b]
+
     return Report(
+        refreshed=now(),
+        finished=finished,
+        percent=round(100 * success / finished, 2) if finished else None,
+        states=states,
+        modules=await grouped(Call.action),
+        errors=await grouped(Call.error),
+        usage={
+            "input": int(stats[0]) if stats[1] else None,
+            "output": int(stats[2]) if stats[3] else None,
+            "missing_in": count - stats[1],
+            "missing_out": count - stats[3],
+        },
+        latency={
+            "first": float(stats[4]) if stats[5] else None,
+            "nf": stats[5],
+            "ne": stats[6],
+            "first_bins": dist(stats[5], stats[7], stats[9]),
+            "elapsed_bins": dist(stats[6], stats[8], stats[10]),
+        },
+        trend=[
+            {
+                "day": str(d),
+                "count": n,
+                "tokens": int(t) if k else None,
+                "unknown": n - k,
+            }
+            for d, n, t, k in reversed(trend)
+        ],
         count=count,
         successes=success or 0,
         tokens=tokens,

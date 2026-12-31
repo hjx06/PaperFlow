@@ -3,15 +3,20 @@ import { extract } from "./evidence";
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { api, type Source } from "@/api/writing";
-const props = defineProps<{ sourceKey: string }>();
+const props = defineProps<{ sourceKey: string; siblings?: string[] }>();
 const dialog = ref<HTMLDialogElement>(),
   s = ref<Source>(),
   error = ref(""),
   router = useRouter();
 const emit = defineEmits<{ close: [] }>();
+const key = ref(props.sourceKey);
 async function load() {
   try {
-    s.value = await api<Source>("/research-sources/" + props.sourceKey);
+    error.value = "";
+    const active = key.value;
+    const result = await api<Source>("/research-sources/" + active);
+    if (active !== key.value) return false;
+    s.value = result;
     return true;
   } catch (e) {
     error.value = (e as Error).message;
@@ -33,6 +38,21 @@ async function jump() {
 <template>
   <dialog ref="dialog" class="proof10" @close="emit('close')">
     <button @click="dialog?.close()">关闭来源</button>
+    <div v-if="siblings && siblings.length > 1">
+      <button
+        v-for="(k, i) in siblings"
+        :key="k"
+        :aria-pressed="k === key"
+        :class="{ ink10: k === key }"
+        @click="
+          key = k;
+          s = undefined;
+          load();
+        "
+      >
+        第 {{ i + 1 }} 段
+      </button>
+    </div>
     <p v-if="error">{{ error }}</p>
     <template v-if="s">
       <h2>{{ s.title }}</h2>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from "vue";
+import { useRouter, useRoute } from "vue-router";
+import { ref, watch, onUnmounted } from "vue";
 import { ElMessage, ElDialog } from "element-plus";
 import "element-plus/es/components/dialog/style/css";
 import { request } from "@/api/http";
@@ -8,6 +9,8 @@ import { dateTime } from "@/types/account";
 import UserAvatar from "@/components/common/UserAvatar.vue";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import { useAuth } from "@/stores/auth";
+const router = useRouter(),
+  route = useRoute();
 const auth = useAuth();
 const q = ref(""),
   role = ref(""),
@@ -23,7 +26,24 @@ const rows = ref<Page>(),
   confirm = ref(false),
   show = ref(false);
 let controller: AbortController | undefined;
-async function load(n = 1) {
+async function load(n = 1, sync = true) {
+  if (sync) {
+    const query = {
+      page: String(n),
+      active: active.value || undefined,
+      role: role.value || undefined,
+      q: q.value || undefined,
+    };
+    if (
+      n !== Number(route.query.page || 1) ||
+      [q.value, active.value, role.value].some(
+        (v, i) => v !== (route.query[["q", "active", "role"][i]] || ""),
+      )
+    ) {
+      await router.push({ query });
+      return;
+    }
+  }
   controller?.abort();
   controller = new AbortController();
   const { signal } = controller;
@@ -84,7 +104,16 @@ async function toggle() {
     working.value = false;
   }
 }
-onMounted(() => load());
+watch(
+  () => route.fullPath,
+  () => {
+    active.value = String(route.query.active || "");
+    q.value = String(route.query.q || "");
+    role.value = String(route.query.role || "");
+    void load(Number(route.query.page) || 1, false);
+  },
+  { immediate: true },
+);
 onUnmounted(() => controller?.abort());
 </script>
 <template>

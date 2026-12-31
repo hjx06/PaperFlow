@@ -511,3 +511,15 @@ async def test_diagnostics(refs: list[int], msg: str) -> None:
     r["sections"][0]["paragraphs"][0]["refs"] = refs
     with pytest.raises(ValueError, match=msg):
         compose(json.dumps(r), {"sections": [{"id": "a"}]}, None, ["a", "b"], [1, 2])
+
+
+async def test_strict_outer_json() -> None:
+    from app.ai.deepseek import ModelError
+    from app.services.synthesis import parse_answer
+
+    raw = json.dumps(result())
+    fence = chr(96) * 3
+    assert parse_answer(fence + "json\n" + raw + "\n" + fence) == parse_answer(raw)
+    for invalid in [raw + raw, "说明" + raw, raw[:-1], '{"sections":[],"sections":[]}']:
+        with pytest.raises(ModelError):
+            parse_answer(invalid)

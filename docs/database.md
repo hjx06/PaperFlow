@@ -1,5 +1,11 @@
 # MySQL 8 数据结构
 
+## 0011 账号操作审计
+
+admin_events 的 request_id 是单次请求主键，actor 和 target 为管理者与目标账号 ID，目标类型固定为账号。action 只写 enable 或 disable，result 只写 success 或 denied，error 只存拒绝状态码。按 created_at、request_id 建复合索引供倒序翻页。无正文、账号名、凭证、URL 或异常。无级联外键，删除用户后保留历史数字 ID，不复用。系统没有自动清理任务。建议管理员每月核对，按学校要求确定期限，无其他要求可按 90 天留存，先归档再分批按 created_at 清理过期行，留存清理记录。本轮未清理历史数据。
+
+沿用 ai_call_logs 的请求号主键及 owner_time、time、state_time 索引，避免对每个低基数分类额外建索引。全量和每日统计基于 started_at，结束日次日零点排除。不补推缺失用量。迁移只新增事件表，schema.sql 已同步。一次性库从空库升级、回退 0010、再升级。开发与非空隔离库仅 0010 → 0011，对照身份、偏好、论文、标签、批注、进度、任务、块版本、会话、消息、引用、报告、导图、对比、笔记、稿件与调用快照。current 为 0011，check 无差异。
+
 初始版本 0001，当前版本 0010。项目库 paperflow 使用 utf8mb4，Alembic 管理 alembic_version。database/schema.sql 由离线迁移生成，供审阅，避免与在线升级重复执行。
 
 |users 字段|类型|约束或用途|

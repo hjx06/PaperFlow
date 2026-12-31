@@ -40,6 +40,7 @@ class Availability(BaseModel):
 
 
 class Filters(Input):
+    request_id: str | None = Field(None, max_length=32)
     start: date | None = None
     end: date | None = None
     action: LoggedAction | None = None
@@ -68,6 +69,15 @@ class Record(BaseModel):
 
 
 class Report(BaseModel):
+    states: dict[str, int]
+    usage: dict
+    trend: list[dict]
+    modules: dict[str, int]
+    errors: dict[str, int]
+    latency: dict
+    finished: int
+    percent: float | None
+    refreshed: datetime
     count: int
     successes: int
     tokens: int | None

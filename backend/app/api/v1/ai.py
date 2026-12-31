@@ -62,3 +62,71 @@ async def overview(
     request: Request, db: DB, user: Admin, f: Annotated[Filters, Query()]
 ) -> Result[Report]:
     return ok(request, await ai.summary(db, f))
+
+
+async def export_calls(db: DB, f: Filters, uid: int | None) -> Response:
+    import csv
+    from io import StringIO
+
+    from sqlalchemy import select
+
+    from app.models.ai import Call
+
+    fields = [
+        "request_id",
+        "action",
+        "requested_model",
+        "model",
+        "status",
+        "error",
+        "started_at",
+        "ended_at",
+        "first_ms",
+        "elapsed_ms",
+        "input_tokens",
+        "output_tokens",
+        "total_tokens",
+    ]
+    rows = await db.scalars(
+        select(Call)
+        .where(*ai.criteria(f, uid))
+        .order_by(Call.started_at.desc(), Call.request_id)
+        .limit(5000)
+    )
+    buf = StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(fields)
+
+    def safe(v: object) -> str:
+        if v is None:
+            return ""
+        s = str(v).replace("\n", " ").replace("\r", " ")
+        return "'" + s if s.lstrip().startswith(("=", "+", "-", "@")) else s
+
+    for r in rows:
+        writer.writerow([safe(getattr(r, k)) for k in fields])
+    return Response(
+        buf.getvalue().encode("utf-8-sig"),
+        media_type="text/csv",
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition": "attachment; filename=calls.csv",
+        },
+    )
+
+
+@router.get("/ai/calls.csv")
+async def personal_csv(db: DB, user: Me, f: Annotated[Filters, Query()]) -> Response:
+    return await export_calls(db, f, user.id)
+
+
+@router.get("/admin/ai/calls.csv")
+async def all_csv(db: DB, user: Admin, f: Annotated[Filters, Query()]) -> Response:
+    return await export_calls(db, f, None)
+
+
+@router.get("/dashboard")
+async def dashboard(request: Request, db: DB, user: Me) -> Result[dict]:
+    from app.repositories.desk import overview
+
+    return ok(request, await overview(db, user.id))

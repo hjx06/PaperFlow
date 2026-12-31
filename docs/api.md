@@ -1,5 +1,12 @@
 # PaperFlow API 0.10.0
 
+## 0.11.0 增量 · /api/v1
+
+- GET /dashboard 使用当前身份，返回 index、totals、recent。GET /papers?stage=keyword 复用同一查询，支持 none、busy、keyword、ready、failed、retry，原 indexed 参数保留。
+- GET /admin/system 仅管理员可读，返回 database、files、loaded、configured、last 和 index。配置存在不能证明上游可用，接口本身不发模型请求。GET /admin/events 接受 start、end、action（enable 或 disable）、result（success 或 denied）、page，每页 20 条，rows 和 more。PATCH /admin/users/{id}/status 写入审计。
+- GET /ai/calls 与 /admin/ai/calls 支持 start、end、model、action、status、request_id、page 和 size（1–50）。模型按请求名或返回名精确匹配。UTC 自然日含首尾，两端齐全时最多 366 天。返回原有明细和 states、modules、errors、usage、finished、percent、latency、trend、refreshed。趋势最多 366 个有记录日。GET /ai/calls.csv 和 /admin/ai/calls.csv 同条件导出最近 5000 条，忽略分页，UTF-8 BOM，公式前缀转义，不含正文。
+- 明细读取走 Me 或 Admin，普通响应包含 code、message、data、request_id。CSV、PDF、SSE 走原生响应。当前 OpenAPI 119 个操作。
+
 开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 114 个操作，其中第十阶段新增 23 个。
 
 ## 调用规则

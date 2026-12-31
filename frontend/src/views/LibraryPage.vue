@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { stages } from "@/components/desk11";
 import { computed, ref, watch, onBeforeUnmount, onMounted } from "vue";
 import { useRoute, useRouter, type LocationQueryRaw } from "vue-router";
 import { Download, Star, FileUp, SlidersHorizontal, Search, Trash2, Undo2 } from "lucide-vue-next";
@@ -32,11 +33,14 @@ const selected = ref<number[]>([]),
   problem = ref("");
 const q = ref(""),
   filters = ref({ folder: "", tag: "", year: "", favorite: false });
-const changed = computed(() => ["folder", "tag", "year", "favorite"].some((k) => query.value[k]));
+const changed = computed(() =>
+  ["folder", "tag", "year", "favorite", "stage", "indexed"].some((k) => query.value[k]),
+);
 const sort = computed(() => String(query.value.sort || (trash.value ? "deleted" : "created")));
 const params = computed(() => ({
   q: query.value.q,
   indexed: query.value.indexed,
+  stage: query.value.stage,
   folder: query.value.folder,
   tag: query.value.tag,
   year: query.value.year,
@@ -58,6 +62,10 @@ let timer: number;
 function navigate(fields: LocationQueryRaw, replace = false) {
   const to = { path: route.path, query: { ...route.query, page: undefined, ...fields } };
   return replace ? router.replace(to) : router.push(to);
+}
+function filterStage(v: string) {
+  const legacy = ["true", "false"].includes(v);
+  navigate({ stage: !legacy && v ? v : undefined, indexed: legacy ? v : undefined });
 }
 function search() {
   clearTimeout(timer);
@@ -230,10 +238,11 @@ function star(p: Paper) {
         v-if="!trash"
         class="indexFilter"
         aria-label="索引状态"
-        :value="query.indexed || ''"
-        @change="navigate({ indexed: ($event.target as HTMLSelectElement).value || undefined })"
+        :value="query.stage || query.indexed || ''"
+        @change="filterStage(($event.target as HTMLSelectElement).value)"
       >
         <option value="">全部索引状态</option>
+        <option v-for="(label, k) in stages" :key="k" :value="k">{{ label }}</option>
         <option value="true">已建索引</option>
         <option value="false">未建索引</option>
       </select>

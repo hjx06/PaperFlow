@@ -71,6 +71,13 @@ async def listing(db: AsyncSession, uid: int, params: QueryParams) -> Listing:
         Paper.user_id == uid,
         Paper.deleted_at.is_not(None) if p.trash else Paper.deleted_at.is_(None),
     )
+    if p.stage:
+        from app.repositories.desk import stages
+
+        index = stages(uid)
+        query = query.where(
+            Paper.id.in_(select(index.c.paper).where(index.c.stage == p.stage))
+        )
     if p.indexed is not None:
         from app.models.retrieval import Job
 

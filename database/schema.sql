@@ -480,3 +480,21 @@ CREATE TABLE research_sources (
 CREATE INDEX ix_source_paper ON research_sources (user_id, paper_id);
 
 UPDATE alembic_version SET version_num='0010' WHERE alembic_version.version_num = '0009';
+
+-- Running upgrade 0010 -> 0011
+
+CREATE TABLE admin_events (
+    request_id VARCHAR(32) NOT NULL,
+    actor INTEGER NOT NULL,
+    target BIGINT NOT NULL,
+    action VARCHAR(12) NOT NULL,
+    result VARCHAR(12) NOT NULL,
+    error VARCHAR(16),
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (request_id)
+)CHARSET=utf8mb4;
+
+CREATE INDEX ix_events_time ON admin_events (created_at, request_id);
+
+UPDATE alembic_version SET version_num='0011' WHERE alembic_version.version_num = '0010';

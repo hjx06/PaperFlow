@@ -88,8 +88,45 @@ export function inspect(doc: Doc, src: Sources) {
       const t = p.text.trim(),
         norm = t.replace(/\s/g, "");
       const add = (a: string, b: string) => warn(a, b, p, j);
+      const evidence = p.refs
+        .map((k) => src[k]?.text || "")
+        .join(" ")
+        .replace(/-\s*\n/g, "");
+      if (
+        /fraction of questions/i.test(evidence) &&
+        /percentage of[^.]*passages/is.test(evidence) &&
+        !/按问题|仍是问题|问题总数/.test(t)
+      )
+        add("统计对象需要核对", "同时查看正式定义和表注，核对每题的命中条件及分母。");
+      if (
+        /表\s*\d|Table\s*\d/i.test(evidence) &&
+        /\d/.test(t) &&
+        t
+          .split(/[。！？；;\n]|(?<!\d)\.\s/)
+          .some(
+            (sentence) =>
+              /训练数据|联合训练|组合训练|共同条件/.test(sentence) &&
+              !/不能|无法|未说明|未给出|不可|不应|并非|并未|尚无依据/.test(sentence),
+          )
+      )
+        add(
+          "训练条件可能跨表误用",
+          "核对论文、表号、方法、数据集、划分和基线。训练方式必须出自对应实验行。",
+        );
+      if (/未来|建议|有望/.test(t) && !p.refs.length)
+        add("展望缺乏依据", "指出支持该建议的证据和能推翻解释的观察。");
       if (p.kind === "待考证") add("摘录未覆盖", t);
       if (norm && seen.has(norm)) add("与 " + seen.get(norm) + " 段重复", "合并证据并删除重复判断");
+      const nums = t.match(/\d+(?:\.\d+)?[%％]/g);
+      if (nums && nums.length >= 2) {
+        const sig = "数值" + nums.sort().join("/");
+        if (seen.has(sig))
+          add(
+            "实验值重复出现",
+            "与 " + seen.get(sig) + " 对照，合并重复定义，保留限制、反例和关键数字",
+          );
+        seen.set(sig, i + 1 + "." + (j + 1));
+      }
       if (norm) seen.set(norm, i + 1 + "." + (j + 1));
       const papers = new Set(
         p.refs.filter((k) => doc.refs.includes(k) && src[k]).map((k) => src[k].paper_id),
@@ -153,4 +190,48 @@ export function inspect(doc: Doc, src: Sources) {
       refs: doc.refs,
     });
   return issues;
+}
+
+export function groupPages(keys: string[], src: Sources) {
+  const groups = new Map<string, { k: string; keys: string[] }>();
+  for (const k of keys) {
+    const a = src[k],
+      id = a ? a.paper_id + "/" + a.page : k;
+    const row = groups.get(id);
+    if (row) row.keys.push(k);
+    else groups.set(id, { k, keys: [k] });
+  }
+  return [...groups.values()];
+}
+export function budgets(doc: Doc, notes: { id: number; refs: string[] }[]) {
+  const weights = doc.sections.map((s) =>
+    s.target
+      ? 0
+      : 2 +
+        Number(!!s.task) +
+        Math.min(
+          4,
+          new Set(
+            [
+              ...notes.filter((n) => s.notes.includes(n.id)).flatMap((n) => n.refs),
+              ...s.paragraphs.flatMap((p) => p.refs),
+            ].filter((k) => doc.refs.includes(k)),
+          ).size,
+        ),
+  );
+  let free = doc.target - doc.sections.reduce((a, s) => a + (s.target || 0), 0),
+    total = weights.reduce((a, b) => a + b, 0);
+  return doc.sections.map((s, i) => {
+    const target = s.target || Math.max(1, Math.round((free * weights[i]) / total));
+    if (!s.target) {
+      free -= target;
+      total -= weights[i];
+    }
+    return {
+      target,
+      actual: s.paragraphs
+        .filter((p) => p.kind !== "待考证")
+        .reduce((n, p) => n + lengthOf(p.text, doc.language), 0),
+    };
+  });
 }

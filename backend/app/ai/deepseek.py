@@ -94,7 +94,9 @@ class DeepSeek:
     def __init__(self, client: httpx.AsyncClient):
         self.client = client
 
-    def request(self, prompt: str, system: str, stream: bool) -> httpx.Request:
+    def request(
+        self, prompt: str, system: str, stream: bool, structured: bool = False
+    ) -> httpx.Request:
         if not configured():
             raise ModelError("config", "AI 未配置，请联系管理员检查密钥和模型", 503)
         messages = [{"role": "user", "content": prompt}]
@@ -107,6 +109,8 @@ class DeepSeek:
             "thinking": {"type": "disabled"},
             "max_tokens": settings.llm_max_tokens,
         }
+        if structured:
+            data["response_format"] = {"type": "json_object"}
         if stream:
             data["stream_options"] = {"include_usage": True}
         return self.client.build_request(
@@ -137,12 +141,12 @@ class DeepSeek:
             raise problem(exc) from None
 
     async def stream(
-        self, prompt: str, *, system: str = ""
+        self, prompt: str, *, system: str = "", structured: bool = False
     ) -> AsyncIterator[Generation]:
         start = monotonic()
         try:
             response = await self.client.send(
-                self.request(prompt, system, True), stream=True
+                self.request(prompt, system, True, structured), stream=True
             )
             try:
                 check(response)

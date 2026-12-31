@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Index, String
+from sqlalchemy import BigInteger, ForeignKey, Index, String
 from sqlalchemy.dialects.mysql import DATETIME
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -29,3 +29,17 @@ class Call(Base):
     total_tokens: Mapped[int | None]
     status: Mapped[str] = mapped_column(String(16))
     error: Mapped[str | None] = mapped_column(String(32))
+
+
+class Event(Base):
+    __tablename__ = "admin_events"
+    __table_args__ = (
+        Index("ix_events_time", "created_at", "request_id"),
+        {"mysql_charset": "utf8mb4"},
+    )
+    request_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    actor: Mapped[int]
+    target: Mapped[int] = mapped_column(BigInteger)
+    action: Mapped[str] = mapped_column(String(12))
+    result: Mapped[str] = mapped_column(String(12))
+    error: Mapped[str | None] = mapped_column(String(16))

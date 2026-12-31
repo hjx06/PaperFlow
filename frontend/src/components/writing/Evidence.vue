@@ -2,8 +2,15 @@
 import { computed, ref } from "vue";
 import type { Doc, Sources, Note } from "@/api/writing";
 import { matrix, inspect } from "./evidence";
-const props = defineProps<{ doc: Doc; src: Sources; notes: Note[]; mode: string }>();
-const emit = defineEmits<{ close: []; show: [string]; locate: [string] }>();
+const props = defineProps<{
+  doc: Doc;
+  src: Sources;
+  notes: Note[];
+  mode: string;
+  plans: { actual: number; target: number }[];
+  editable: boolean;
+}>();
+const emit = defineEmits<{ compress: [string]; close: []; show: [string]; locate: [string] }>();
 const rows = computed(() => matrix(props.doc, props.src));
 const issues = computed(() => inspect(props.doc, props.src));
 const theme = ref("");
@@ -106,10 +113,23 @@ const fields = {
     </template>
     <template v-else>
       <h2>草稿核查</h2>
+      <div v-for="(b, i) in plans" :key="doc.sections[i].id">
+        {{ doc.sections[i].title }} · 正文 {{ b.actual }} / 预算 {{ b.target }}
+        {{ doc.language === "English" ? "词" : "字" }}
+        <button
+          v-if="editable && b.actual > b.target * 1.15"
+          @click="emit('compress', doc.sections[i].id)"
+        >
+          超出 {{ b.actual - b.target }} · 预览本节压缩
+        </button>
+      </div>
       <small>题录存在和原文可定位不代表支持结论。逐条核对陈述与数值的可比性。</small>
       <p v-if="!issues.length">未发现规则能识别的问题，仍需核对原文。</p>
       <article v-for="(a, i) in issues" :key="i">
         <button @click="emit('locate', a.id)">{{ a.label }}　{{ a.reason }} ↗</button>
+        <blockquote v-if="a.id.startsWith('para-')">
+          {{ doc.sections.flatMap((s) => s.paragraphs).find((p) => "para-" + p.id === a.id)?.text }}
+        </blockquote>
         {{ a.tip }}
         <div>
           <template v-for="k in a.refs" :key="k">

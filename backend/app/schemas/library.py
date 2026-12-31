@@ -58,6 +58,7 @@ class Record(BaseModel):
 
 
 class QueryParams(Input):
+    stage: Literal["none", "busy", "keyword", "ready", "failed", "retry"] | None = None
     indexed: bool | None = None
     q: str = Field("", max_length=255)
     folder: int | None = Field(None, ge=0, description="0 表示未分类")

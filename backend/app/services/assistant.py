@@ -89,7 +89,13 @@ class AssistantResponse(Response):
         truncated = False
         try:
             async with asyncio.timeout(settings.llm_timeout):
-                async with aclosing(client.stream(prompt, system=system)) as stream:
+                async with aclosing(
+                    client.stream(
+                        prompt,
+                        system=system,
+                        **({"structured": True} if self.synthesis else {}),
+                    )
+                ) as stream:
                     await anext(stream)
                     await send(
                         {

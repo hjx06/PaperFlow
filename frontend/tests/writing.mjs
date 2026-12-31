@@ -109,3 +109,27 @@ test("分母冲突、替代解释和核对提示与篇幅分离", () => {
   assert.ok(issues.some((r) => r.reason.includes("过度归因")));
   assert.ok(!issues.some((r) => r.label === "篇幅"));
 });
+
+import { groupPages } from "../src/components/writing/evidence.ts";
+test("同页分组、跨表和定义冲突", () => {
+  const a = { paper_id: 1, page: 3, text: "Table 2 percentage of retrieved passages" },
+    b = { ...a, text: "fraction of questions" },
+    c = { ...a, paper_id: 2 };
+  const src = { a, b, c };
+  assert.deepEqual(
+    groupPages(["a", "b", "c", "z"], src).map((r) => r.keys),
+    [["a", "b"], ["c"], ["z"]],
+  );
+  const s = section("实验");
+  s.paragraphs = [paragraph("41.5% 使用组合训练数据", ["a", "b"])];
+  const issues = () =>
+    inspect({ sections: [s], refs: ["a", "b"] }, src)
+      .map((r) => r.reason)
+      .join();
+  assert.match(issues(), /跨表/);
+  assert.match(issues(), /统计对象需要核对/);
+  s.paragraphs[0].text = "模型在验证集达到 78%，共同条件为联合训练。两种指标不能相互换算。";
+  assert.match(issues(), /跨表/);
+  s.paragraphs[0].text = "仍按问题计，不能把组合训练条件套给 41.5%";
+  assert.doesNotMatch(issues(), /跨表|统计对象需要核对/);
+});
