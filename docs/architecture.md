@@ -1,4 +1,4 @@
-# PaperFlow 0.8.0 架构
+# PaperFlow 0.9.0 架构
 
 前端使用 Vue、Pinia、Vue Router 和 Axios。Vite 将 /api 转发给 FastAPI，后端采用模块化单体。MySQL 8 保存账号、偏好与会话，storage/avatars 保存处理后的头像。第一阶段的服务探测、请求 ID、异常包装和异步连接池继续使用。
 
@@ -77,3 +77,9 @@ ChatPage 使用会话 ID 路由，问答正文不进入 URL。来源链接只带
 ReviewPage 负责选文、历史和来源，ReviewMap 管理草稿、视口与保存。map.ts 在纯数据上做结构转换、布局和导出。采用原生 SVG 使节点 ID、键盘大纲、选中和折叠与同一棵树直接关联，导出可脱离当前缩放、折叠和视口重新排版，不需要解析 Markmap 的 HTML。所有标签按文本渲染。浏览器只记录版本、位置和选区标识，退出清除会话存储。返回预览按当前索引重新准备，仅保留仍匹配的勾选。
 
 后端按 Scope(ids=[pid]) 验证当前任务，按页读取，识别章节和参考文献，三组双语检索给候选加权，去重后在整块预算内轮取。未可靠识别标题时按页分组。先锁定归属与准备记录，按序 locate 并校验指纹，在同一事务登记调用，释放连接后复用 DeepSeek 流。完成时再次核验来源，校验 JSON 和引用，单事务发布报告和初始树。统计沿用 paper_review 动作，缺少 usage 时独立计入未知。手改节点不会写回报告。
+
+## 第九阶段对比链路
+
+ComparisonPage 组合 Selector、Matrix、Metrics、Confirm、Insights 和 Drawer。页面只保存显示偏好与来源键，服务端确定列、指标对和证据。当用户调整范围或另存时，新建独立版本。追问通过 Pinia 和 papers 参数指定有序范围，进入问答不发送请求给模型。
+
+repositories/comparison 依次按论文复用完整精读版本或 review.collect。索引就绪采用 BGE-M3、BM25、RRF，缺失时退回关键词。读取时按用户批查有效论文、报告和块，用版本、归属和 digest 核对。services/metrics 规范化并逐对判定。services/comparison 按维度选择各篇完整块，按模型、输入、输出上限与来源摘要绑定票据。确认时加锁复验，重建最小输入，复用 reserve 和 AssistantResponse，调用期间不持有事务。结构化输出通过 Analysis 和引用校验，落库前再次核验。错误不发布半截内容。详见[实验记录](comparison-evaluation.md)。

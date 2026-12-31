@@ -1,6 +1,6 @@
-# PaperFlow API 0.8.0
+# PaperFlow API 0.9.0
 
-开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 80 个操作，其中第八阶段新增 11 个。
+开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 91 个操作，其中第九阶段新增 11 个。
 
 ## 调用规则
 
@@ -248,3 +248,22 @@ POST SSE 开始前可返回 JSON 错误。握手后依次发送 meta、多个 de
 报告 version=1，summary、background、methods、experiments、contributions、limitations 为 text、kind、refs 数组，kind 取 author 或 inference。results 保存 dataset、setting、method、metric、value、unit、refs 及服务端计算的 pending。questions 和 gaps 为字符串数组。引用仅在当前版本内有效。树按数组顺序排列同级节点，节点字段为 id、parent、title、note、folded、refs、origin、edited。根为 root，自建 ID 以 u- 开头，最多 240 个节点、8 层子节点。
 
 不可访问返回 404，过期、索引变化或写入冲突为 409，结构非法为 422，限流为 429，未配置生成服务为 503。普通结果保留统一信封。统计筛选 action=paper_review。
+
+## 文献对比
+
+路径相对 /api/v1/comparisons，均需当前用户。普通结果沿用统一包装。
+
+|方法和路径|输入与 data|
+|---|---|
+|GET /catalog|本人的题录、文件夹、状态、索引版本和可选精读 ID|
+|GET 根路径|page 从 1 起，每页 12 项，返回 items 和 more|
+|POST 根路径|members 为 2 至 4 个有序 {paper_id, review_id?}，question 最长 300，dimensions 取 problem、object、methods、experiments、metrics、results、contributions、limitations 的非空无重复子集。返回新 ID|
+|GET /{id}|摘要、dimensions、question、columns、pairs、analysis、configured。rows 是原值、字段来源、规范化字段、待核实状态。pairs 仅条件一致时有 delta 和 reverse 十进制字符串|
+|PATCH /{id}、DELETE /{id}|title 为 1 至 120 字符。删除无请求体，生成中须先停止|
+|POST /{id}/refresh|按原配置建立新版本，失效报告须先在页面调整范围|
+|GET /{id}/citations/{code}|如 A1，重新验证后返回 Evidence 和 PDF 坐标|
+|POST /{id}/prepare|不调用模型。返回 ticket、model、budget、output、dimensions、question、papers，各篇 sources 按预览顺序编号|
+|DELETE /{id}/prepare|请求体 {ticket}，撤销对应预览|
+|POST /{id}/stream|{ticket, confirmed:true, keys:["A1","B1"]}，按预览顺序，至少每篇一条。沿用 SSE，断开表示停止。完成后 GET 读取已验证的结果|
+
+无权访问记录返回 404，输入或勾选组合非法返回 422，过期、冲突、来源变化及无法保留整块证据返回 409。未配置模型返回 503。限流与超时沿用 429、504 或流中错误事件。AI 统计新增 paper_compare。精读结果行新增可选 note，服务端补充 field_refs、number、normalized_unit 和 pending。

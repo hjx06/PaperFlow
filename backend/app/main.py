@@ -14,7 +14,18 @@ from starlette.exceptions import HTTPException
 from starlette.responses import HTMLResponse
 
 from app.ai.deepseek import DeepSeek
-from app.api.v1 import admin, ai, auth, chat, library, reader, retrieval, review, users
+from app.api.v1 import (
+    admin,
+    ai,
+    auth,
+    chat,
+    comparison,
+    library,
+    reader,
+    retrieval,
+    review,
+    users,
+)
 from app.api.v1.system import router
 from app.core.config import ROOT, settings
 from app.core.exceptions import http_error, invalid
@@ -56,7 +67,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.8.0",
+    version="0.9.0",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
@@ -83,6 +94,7 @@ for group in (
     retrieval.router,
     chat.router,
     review.router,
+    comparison.router,
 ):
     app.include_router(group, prefix="/api/v1")
 app.mount(

@@ -390,6 +390,14 @@ async function exportReport() {
     <template v-if="data">
       <div class="lineTools reviewHead">
         <RouterLink to="/review">精读</RouterLink>
+        <RouterLink
+          :to="{
+            path: '/comparison',
+            query: { papers: String(pid), review: v?.report ? String(v.id) : undefined },
+          }"
+        >
+          加入对比
+        </RouterLink>
         <strong :title="data.paper.title">{{ data.paper.title }}</strong>
         <button
           :class="{ on: !map }"
@@ -552,6 +560,7 @@ async function exportReport() {
                         '指标',
                         '数值',
                         '单位',
+                        '中文说明',
                         '核对',
                         '来源',
                       ]"
@@ -571,6 +580,7 @@ async function exportReport() {
                         r.metric,
                         r.value,
                         r.unit,
+                        r.note,
                         r.pending ? '待核实' : '原文有对应字段',
                       ]"
                       :key="j"

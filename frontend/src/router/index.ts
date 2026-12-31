@@ -42,6 +42,7 @@ export const pages = [
 import type { Component } from "vue";
 const views: Record<string, () => Promise<{ default: Component }>> = {
   "mindmap/:id": () => import("@/views/ReviewPage.vue"),
+  comparison: () => import("@/views/ComparisonPage.vue"),
   chat: () => import("@/views/ChatPage.vue"),
   retrieval: () => import("@/views/RetrievalPage.vue"),
   library: () => import("@/views/LibraryPage.vue"),
@@ -102,6 +103,11 @@ const router = createRouter({
       component: AppLayout,
       meta: { private: true },
       children: [
+        {
+          path: "comparison/:id",
+          meta: { title: "文献对比", icon: Columns3 },
+          component: views.comparison,
+        },
         {
           path: "review/:id?",
           meta: { title: "论文精读", icon: BookOpenText },

@@ -212,7 +212,11 @@ watch(
         .filter((i) => i > 0);
       apply(route.query.papers ? { ids } : {}, cat.modes.includes("hybrid") ? "hybrid" : "bm25");
       const draft = useReviewQuestion();
-      if (ids.length === 1 && draft.paper === ids[0]) q.value = draft.text;
+      if (
+        (ids.length === 1 && draft.paper === ids[0]) ||
+        (draft.papers && draft.papers === ids.join(","))
+      )
+        q.value = draft.text;
       draft.$reset();
       if (route.query.session) await load(Number(route.query.session), true);
     } catch (e) {

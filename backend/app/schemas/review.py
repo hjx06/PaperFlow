@@ -21,6 +21,7 @@ class Claim(Strict):
 
 
 class ResultRow(Strict):
+    note: Short = ""
     dataset: Short
     setting: Short
     method: Short

@@ -121,7 +121,8 @@ async def evaluate() -> None:
     os.environ.update(
         DB_HOST="127.0.0.1",
         DB_PORT="3308",
-        VECTOR_DIR=str(out / "vectors"),
+        # 每轮使用独立 Chroma 目录，避免旧实验的近邻图影响按用户过滤后的候选数量。
+        VECTOR_DIR=str(out / ("vectors-" + secrets.token_hex(5))),
         STORAGE_DIR=str(out / "storage"),
         LLM_API_KEY="",
         JWT_SECRET=secrets.token_hex(32),

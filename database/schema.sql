@@ -348,3 +348,51 @@ CREATE INDEX ix_review_expiry ON paper_reviews (state, expires);
 CREATE INDEX ix_review_history ON paper_reviews (user_id, paper_id, id);
 
 UPDATE alembic_version SET version_num='0008' WHERE alembic_version.version_num = '0007';
+
+-- Running upgrade 0008 -> 0009
+
+CREATE TABLE comparison_runs (
+    id INTEGER NOT NULL AUTO_INCREMENT,
+    user_id INTEGER NOT NULL,
+    title VARCHAR(120) NOT NULL,
+    question VARCHAR(300) NOT NULL,
+    dimensions JSON NOT NULL,
+    size INTEGER NOT NULL,
+    state VARCHAR(16) NOT NULL,
+    ticket VARCHAR(32),
+    expires DATETIME,
+    offer JSON,
+    request_id VARCHAR(32),
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (id),
+    FOREIGN KEY(request_id) REFERENCES ai_call_logs (request_id) ON DELETE SET NULL,
+    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE,
+    UNIQUE (request_id),
+    UNIQUE (ticket),
+    UNIQUE (user_id, id)
+)CHARSET=utf8mb4;
+
+CREATE INDEX ix_comparison_history ON comparison_runs (user_id, updated_at, id);
+
+CREATE TABLE comparison_members (
+    run_id INTEGER NOT NULL,
+    letter VARCHAR(1) NOT NULL,
+    user_id INTEGER NOT NULL,
+    paper_id INTEGER NOT NULL,
+    review_id INTEGER,
+    version INTEGER NOT NULL,
+    mode VARCHAR(12) NOT NULL,
+    sources JSON NOT NULL,
+    analysis JSON,
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (run_id, letter),
+    FOREIGN KEY(user_id, paper_id) REFERENCES papers (user_id, id) ON DELETE CASCADE,
+    FOREIGN KEY(user_id, run_id) REFERENCES comparison_runs (user_id, id) ON DELETE CASCADE,
+    UNIQUE (run_id, paper_id)
+)CHARSET=utf8mb4;
+
+CREATE INDEX ix_member_owner_run ON comparison_members (user_id, run_id);
+
+UPDATE alembic_version SET version_num='0009' WHERE alembic_version.version_num = '0008';

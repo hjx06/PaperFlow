@@ -1,0 +1,361 @@
+.compare9 {
+  position: relative;
+  height: calc(100dvh - 132px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.compare9 h1,
+.compare9 h2 {
+  font: 600 21px/1.35 var(--serif);
+  margin: 10px 0;
+}
+.compare9 h1 {
+  flex: 1;
+  min-width: 140px;
+}
+.compare9 small,
+.note9,
+.compare9 summary {
+  font-size: 12px;
+  color: var(--muted);
+}
+.compare9 small {
+  display: block;
+  font-weight: 400;
+}
+.compare9 button,
+.compare9 a {
+  color: var(--accent);
+  font-size: 13px;
+  padding: 5px 7px;
+  border-radius: 4px;
+}
+.compare9 button:hover,
+.compare9 a:hover,
+.compare9 .active {
+  background: var(--hit);
+  color: var(--amber);
+}
+.compare9 button:disabled {
+  opacity: 0.45;
+}
+.compare9 .ink9 {
+  background: var(--primary);
+  color: var(--bg);
+  padding: 8px 14px;
+}
+.compare9 input[type="checkbox"] {
+  accent-color: var(--accent);
+  margin-right: 6px;
+  flex: none;
+}
+.compare9 input:not([type="checkbox"]),
+.compare9 select {
+  width: auto;
+  max-width: 100%;
+  padding: 6px 9px;
+  font-size: 13px;
+}
+.compare9 textarea {
+  margin: 14px 0 5px;
+  min-height: 76px;
+  resize: vertical;
+}
+.compare9 :focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+}
+.bar9 {
+  display: flex;
+  gap: 6px 11px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.top9,
+.selection9 h2 {
+  border-bottom: 1px solid var(--text);
+  padding-bottom: 9px;
+}
+.selection9 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: 4vw;
+  overflow: auto;
+}
+.selection9 h2 small {
+  float: right;
+  margin-top: 8px;
+}
+.books9 {
+  max-height: 36vh;
+  overflow: auto;
+  margin: 14px 0 24px;
+}
+.books9 label,
+.entry9,
+.pick9,
+.result9,
+.insights9 article,
+.excerpt9 label {
+  display: block;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 4px;
+}
+.books9 label {
+  display: flex;
+  align-items: baseline;
+  cursor: pointer;
+}
+.books9 label:has(:checked) {
+  background: var(--soft);
+}
+.pick9 small {
+  margin: 4px 0;
+}
+.entry9 button {
+  float: right;
+}
+.entry9 small {
+  display: inline;
+}
+.tabs9 {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+.tabs9 small {
+  margin-left: auto;
+}
+.tabs9 button {
+  font-size: 15px;
+}
+.question9 {
+  font: 16px/1.6 var(--serif);
+  border-left: 3px solid var(--amber);
+  padding-left: 12px;
+  max-height: 70px;
+  overflow: auto;
+}
+.scroll9,
+.excerpt9 {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.compare9 table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  table-layout: fixed;
+}
+.compare9 th,
+.compare9 td {
+  padding: 14px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  background: var(--bg);
+}
+.compare9 thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 2;
+  border-bottom-color: var(--text);
+}
+.grid9 th:first-child {
+  position: sticky;
+  left: 0;
+  width: 108px;
+  background: var(--surface);
+  z-index: 1;
+}
+.grid9 thead th:first-child {
+  z-index: 3;
+}
+.grid9 thead th:not(:first-child) {
+  width: 315px;
+  font: 600 16px/1.45 var(--serif);
+}
+.grid9 thead span,
+.grid9 thead small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.grid9 thead small {
+  -webkit-line-clamp: 1;
+}
+.compare9 b,
+.compare9 .ref9,
+.compare9 [role="alert"] {
+  color: var(--amber);
+}
+.swap9 {
+  float: right;
+}
+.compare9 summary {
+  cursor: pointer;
+}
+.claim9 {
+  padding: 4px 0;
+  white-space: pre-line;
+}
+.claim9 details summary {
+  color: var(--text);
+  font-size: 14px;
+}
+.pairs9 {
+  min-width: 690px;
+}
+.pairs9 th:nth-child(3) {
+  width: 44%;
+}
+.result9 {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 6px;
+}
+.insights9 {
+  max-width: 880px;
+  margin: auto;
+}
+.insights9 p {
+  font: 16px/1.9 var(--serif);
+}
+.drawer9 {
+  position: absolute;
+  right: 0;
+  inset-block: 0;
+  width: min(440px, 96%);
+  padding: 22px;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  z-index: 5;
+}
+.compare9 blockquote {
+  font: 16px/1.75 var(--serif);
+  white-space: pre-line;
+  margin: 12px 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--amber);
+}
+.offer9 {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 10px;
+}
+.excerpt9 section > strong {
+  display: block;
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  padding: 10px;
+}
+@media (max-width: 850px) {
+  .compare9 {
+    height: calc(100dvh - 116px);
+    font-size: 13px;
+    gap: 5px;
+  }
+  .selection9 {
+    display: block;
+  }
+  .compare9 .bar9 {
+    gap: 3px;
+  }
+  .compare9 h1,
+  .compare9 h2 {
+    font-size: 17px;
+  }
+  .compare9 button,
+  .compare9 a {
+    padding: 4px;
+    font-size: 12px;
+  }
+  .compare9 th,
+  .compare9 td {
+    padding: 7px;
+  }
+  .grid9 th:first-child {
+    width: 68px;
+  }
+  .grid9 thead th:not(:first-child) {
+    width: clamp(132px, 36vw, 260px);
+    font-size: 13px;
+  }
+  .grid9 thead span {
+    -webkit-line-clamp: 3;
+  }
+  .result9 {
+    display: block;
+  }
+  .tabs9 small {
+    display: none;
+  }
+  .top9 {
+    padding-bottom: 3px;
+  }
+  .compare9 .ink9 {
+    padding: 5px;
+  }
+  .question9 {
+    font-size: 13px;
+    max-height: 42px;
+  }
+}
+
+.compare9 .grid9 {
+  min-width: calc(105px + var(--columns) * 225px);
+}
+.compare9 .grid9 thead th:not(:first-child) {
+  width: auto;
+}
+.grid9 thead details[open] {
+  max-height: 115px;
+  overflow: auto;
+}
+.compare9 .filters9 label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.compare9 .pairs9 td {
+  padding: 9px 12px;
+}
+.compare9 .pairs9 td:first-child button {
+  padding: 1px;
+}
+.compare9 .pairs9 th:nth-child(2) {
+  width: 13%;
+}
+@media (max-width: 850px) {
+  .compare9 .grid9 {
+    min-width: calc(68px + var(--columns) * max(140px, 36vw));
+  }
+  .compare9 .grid9 th:first-child {
+    width: 68px;
+  }
+  .compare9 .grid9 thead th:not(:first-child) {
+    width: auto;
+  }
+  .compare9 .pairs9 td:first-child,
+  .compare9 .pairs9 th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+  .compare9 .pairs9 th:first-child {
+    z-index: 3;
+  }
+}

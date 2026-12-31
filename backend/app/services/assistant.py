@@ -29,6 +29,7 @@ class AssistantResponse(Response):
         data: Selection | tuple[str, str],
         call: Call,
         turn: tuple[int, int] | None = None,
+        comparison: tuple[int, list[str], list[str]] | None = None,
         review: tuple[int, list[Evidence]] | None = None,
     ):
         super().__init__(
@@ -40,6 +41,7 @@ class AssistantResponse(Response):
         self.call = call
         self.turn = turn
         self.review = review
+        self.comparison = comparison
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         async def disconnected() -> None:
@@ -107,7 +109,7 @@ class AssistantResponse(Response):
                                 if monotonic() - checkpoint >= 0.6:
                                     await persist(self.turn, call, answer)
                                     checkpoint = monotonic()
-                            if self.review:
+                            if self.review or self.comparison:
                                 answer += part.text
                                 if len(answer) > 36000:
                                     raise ModelError("structure", "报告过长，未发布")
@@ -118,6 +120,15 @@ class AssistantResponse(Response):
                         for key in ("input_tokens", "output_tokens", "total_tokens"):
                             if getattr(part, key) is not None:
                                 setattr(call, key, getattr(part, key))
+                if self.comparison and not truncated:
+                    from app.repositories.comparison import publish_analysis
+                    from app.services.comparison import validate
+
+                    key, keys, dims = self.comparison
+                    await event("phase", stage="核对跨篇引用")
+                    data = validate(answer, keys, dims)
+                    await event("phase", stage="保存中")
+                    await publish_analysis(call.user_id, key, data)
                 if self.review and not truncated:
                     from app.repositories.review import publish
                     from app.services.review import parse_report

@@ -71,7 +71,12 @@ async function load(n = 1) {
   }
 }
 onMounted(() => load());
-const actions = { ...selectionActions, rag_qa: "文献问答", paper_review: "论文精读" };
+const actions = {
+  ...selectionActions,
+  rag_qa: "文献问答",
+  paper_review: "论文精读",
+  paper_compare: "文献对比",
+};
 type Action = keyof typeof actions;
 </script>
 <template>

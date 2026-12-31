@@ -1,6 +1,6 @@
 # MySQL 8 数据结构
 
-初始版本 0001，当前版本 0008。项目库 paperflow 使用 utf8mb4，Alembic 管理 alembic_version。database/schema.sql 由离线迁移生成，供审阅，避免与在线升级重复执行。
+初始版本 0001，当前版本 0009。项目库 paperflow 使用 utf8mb4，Alembic 管理 alembic_version。database/schema.sql 由离线迁移生成，供审阅，避免与在线升级重复执行。
 
 |users 字段|类型|约束或用途|
 |---|---|---|
@@ -104,3 +104,9 @@ paper_reviews 每行对应一次准备及其后续版本。user_id、paper_id �
 sources 为有序 JSON 数组，下标加一即引用编号。仅存 chunk_id、物理页、章节组、字符开销与摘要指纹，分块可独立清理。coverage 保存预算、题名、组名、块数和检索模式。report 保存通过校验的结构，tree 保存独立编辑树，revision 从 1 开始。时间戳使用公共基类。
 
 prepared 可取消或在以后准备时清理过期行。确认后转为 outline 或 running。后者完成校验才进入 completed，未完成的任务进入 failed、truncated 或 stopped，重启时遗留 running 记失败。回收期间不可读，恢复后重验。索引变化保留已有报告和人工编辑，不显示失效来源原文。删除版本同时清理导图，不删除统计日志。仅在一次性库测试 downgrade 0007，会移除全部精读版本。
+
+## 0009 多文献对比
+
+comparison_runs 按 user_id、updated_at、id 分页。id 是独立历史版本。保存标题、关注问题、维度、成员数、状态、唯一 ticket 及 expires、offer 摘要和用量 request_id。票据十分钟后失效，再次准备清理过期摘要。删除用量日志会将关联置空。
+
+comparison_members 主键为 run_id 和 letter，run_id 和 paper_id 唯一。两个复合外键同时限制本人的对比与论文，删除任一父记录级联删除该成员。保存 review_id、索引 version 和取材 mode。报告和索引是逻辑引用，避免阻塞删除、重建。每篇最多 32 个有序 sources，按数组下标加一生成编号，保存块标识、页、分组和内容指纹，读取时再取原文。小型 JSON 与成员一起原子写入，无需单独复制全文表。analysis 按成员保存已验证的 v1 分项与组信息。成员缺失时禁止重组综合分析，剩余列仍能查证。展示顺序和基准是浏览器历史状态。

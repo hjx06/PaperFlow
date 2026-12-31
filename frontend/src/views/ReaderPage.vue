@@ -130,6 +130,7 @@ function back() {
   if (
     typeof prev === "string" &&
     (/^\/(library|favorites|dashboard|retrieval|chat)(\?|$)/.test(prev) ||
+      /^\/comparison\/[1-9]\d*$/.test(prev) ||
       new RegExp("^/(review|mindmap)/" + id + "(?:[?]v=[1-9][0-9]*)?$").test(prev))
   )
     router.back();

@@ -25,6 +25,7 @@ export interface Row {
   unit: string;
   refs: number[];
   pending: boolean;
+  note?: string;
 }
 export type Report = Record<Exclude<Section, "questions" | "gaps" | "results">, Claim[]> & {
   version: 1;

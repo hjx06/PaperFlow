@@ -255,6 +255,14 @@ function star(p: Paper) {
           >
             针对所选论文提问
           </button>
+          <button
+            class="link"
+            :disabled="selected.length < 2 || selected.length > 4"
+            title="按勾选顺序选择 2 至 4 篇"
+            @click="router.push({ path: '/comparison', query: { papers: selected.join(',') } })"
+          >
+            对比文献
+          </button>
           <button class="link" :disabled="busyIndex" @click="indexAction(selected)">
             建立索引
           </button>
