@@ -1,6 +1,6 @@
-# PaperFlow API 0.7.0
+# PaperFlow API 0.8.0
 
-开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 69 个操作，其中第七阶段新增 9 个。
+开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 80 个操作，其中第八阶段新增 11 个。
 
 ## 调用规则
 
@@ -228,3 +228,23 @@ scope 省略或 {} 表示全部，ids 最多 200 项，空数组表示零篇。f
 scope 同全文检索，范围顺序决定“第二篇”的含义。确认最多 8 项，禁止覆盖正文和页码。未授权或失效来源 404，版本变化、过期、重复确认或没有有效证据 409，参数错误 422，调用受限 429，未配置 503。检索弱相关或范围不足可返回 200 和提示，ticket 为空时不能生成。
 
 POST SSE 开始前可返回 JSON 错误。握手后依次发送 meta、多个 delta.text、usage、done，done 包含 status、model 和文献问答的 warning。错误以 error 结束。断开连接停止上游，不自动重试。usage 未知为 null。前端仅在应用本身 401 时续签一次。上游凭证拒绝转换为网关错误。结束时重新读取消息，核验引用和状态。日志筛选 action=rag_qa。
+
+## 单篇精读与导图
+
+路径中的 pid 为文献 ID，key 为版本 ID，number 从 1 开始。均须登录，管理员也只读自己的内容。
+
+|方法和路径|作用|
+|---|---|
+|POST /papers/{pid}/reviews/prepare|空请求体，返回 id、ticket、items、refs、coverage、configured 和 model，不消耗模型额度|
+|POST /papers/{pid}/reviews/stream|提交 ticket、confirmed=true 及按预览顺序筛选的 chunk_id 数组 ids。SSE meta → phase 校验及保存 → usage → done，失败为 error，不发送 JSON 片段|
+|POST /papers/{pid}/mindmaps|同一确认结构，消费准备记录并建立本地提纲，返回版本 ID|
+|GET /papers/{pid}/reviews 或 /papers/{pid}/mindmaps|page 从 1 开始，每页 15 条共享历史，返回 paper、items、more，略过准备记录|
+|GET /reviews/{key} 或 /mindmaps/{key}|返回已发布版本、report、tree、initial、revision、coverage、refs 和 stale|
+|GET /reviews/{key}/citations/{number}|核验后返回含物理页、原文与坐标的 Evidence|
+|PUT /mindmaps/{key}|提交 revision 和完整 tree，成功返回新 revision 和规范化 tree|
+|DELETE /mindmaps/{key}?revision=1|报告导图重置为初始树，独立提纲删除|
+|DELETE /reviews/{key}|取消准备或永久删除指定版本，运行中需先停止|
+
+报告 version=1，summary、background、methods、experiments、contributions、limitations 为 text、kind、refs 数组，kind 取 author 或 inference。results 保存 dataset、setting、method、metric、value、unit、refs 及服务端计算的 pending。questions 和 gaps 为字符串数组。引用仅在当前版本内有效。树按数组顺序排列同级节点，节点字段为 id、parent、title、note、folded、refs、origin、edited。根为 root，自建 ID 以 u- 开头，最多 240 个节点、8 层子节点。
+
+不可访问返回 404，过期、索引变化或写入冲突为 409，结构非法为 422，限流为 429，未配置生成服务为 503。普通结果保留统一信封。统计筛选 action=paper_review。

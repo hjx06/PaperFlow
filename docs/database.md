@@ -1,6 +1,6 @@
 # MySQL 8 数据结构
 
-初始版本 0001，当前版本 0007。项目库 paperflow 使用 utf8mb4，Alembic 管理 alembic_version。database/schema.sql 由离线迁移生成，供审阅，避免与在线升级重复执行。
+初始版本 0001，当前版本 0008。项目库 paperflow 使用 utf8mb4，Alembic 管理 alembic_version。database/schema.sql 由离线迁移生成，供审阅，避免与在线升级重复执行。
 
 |users 字段|类型|约束或用途|
 |---|---|---|
@@ -96,3 +96,11 @@ index_jobs.id 同时标识任务和索引版本。记录归属、文件 SHA-256�
 chat_sessions 保存 user_id、标题、默认范围、检索方式和时间。chat_messages 通过 user_id、chat_id 复合外键约束归属，按 id 排序。用户提问兼作准备记录，ticket 唯一且限时，回答的 request_id 唯一关联 ai_call_logs。context 含范围、实际模式、论文序号、检索耗时、有限问题上下文和提示。
 
 message_citations 的联合主键是消息 ID 和当轮编号，保存论文 ID、块 ID、版本、页码和证据指纹。预览引用确认后改由回答保存选中的引用。无旧块强外键，不重复保存摘录。回收和重建可使定位失效，原回答继续留在用户会话。删除会话级联删除消息与引用，脱敏日志独立保留。降级按引用、消息、会话的顺序删除表，只在一次性库验证。
+
+## 0008 单篇精读
+
+paper_reviews 每行对应一次准备及其后续版本。user_id、paper_id 以复合外键关联论文，物理删除级联。id 也是唯一导图 ID。version 指向建库任务版本号，schema_version 为报告契约版本。按 user_id、paper_id、id 查询历史，按 state、expires 清理准备记录。唯一 ticket 十分钟内单次消费。request_id 唯一关联 ai_call_logs，日志删除置空。model 记录请求模型。
+
+sources 为有序 JSON 数组，下标加一即引用编号。仅存 chunk_id、物理页、章节组、字符开销与摘要指纹，分块可独立清理。coverage 保存预算、题名、组名、块数和检索模式。report 保存通过校验的结构，tree 保存独立编辑树，revision 从 1 开始。时间戳使用公共基类。
+
+prepared 可取消或在以后准备时清理过期行。确认后转为 outline 或 running。后者完成校验才进入 completed，未完成的任务进入 failed、truncated 或 stopped，重启时遗留 running 记失败。回收期间不可读，恢复后重验。索引变化保留已有报告和人工编辑，不显示失效来源原文。删除版本同时清理导图，不删除统计日志。仅在一次性库测试 downgrade 0007，会移除全部精读版本。

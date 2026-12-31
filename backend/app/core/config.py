@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     llm_connect_timeout: PositiveInt = 5
     llm_read_timeout: PositiveInt = 15
     llm_timeout: PositiveInt = 60
+    review_budget: int = Field(9000, ge=1000, le=20000)
     qa_budget: int = Field(4400, ge=500, le=9000)
     qa_excerpt: int = Field(1100, ge=200, le=2400)
     qa_sources: int = Field(6, ge=5, le=8)

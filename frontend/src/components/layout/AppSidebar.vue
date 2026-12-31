@@ -4,7 +4,7 @@ import { pages } from "@/router";
 import { useUi } from "@/stores/ui";
 import { useLibrary } from "@/stores/library";
 const lib = useLibrary();
-import { FileUp, PanelLeftClose, PanelLeftOpen, X } from "lucide-vue-next";
+import { BookOpenText, FileUp, PanelLeftClose, PanelLeftOpen, X } from "lucide-vue-next";
 import { useAuth } from "@/stores/auth";
 import UserAvatar from "@/components/common/UserAvatar.vue";
 const ui = useUi(),
@@ -31,6 +31,15 @@ const ui = useUi(),
     </button>
     <nav>
       <template v-for="[path, title, icon] in pages.slice(0, auth.admin ? 11 : 10)" :key="path">
+        <RouterLink
+          v-if="path === 'comparison'"
+          to="/review"
+          title="论文精读"
+          aria-label="论文精读"
+        >
+          <BookOpenText />
+          <span>论文精读</span>
+        </RouterLink>
         <hr v-if="['favorites', 'settings'].includes(path)" />
         <RouterLink
           :to="'/' + path"

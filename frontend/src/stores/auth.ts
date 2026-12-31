@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { ApiError, request, setTokenProvider, invalidateRequests } from "@/api/http";
+import { useReviewQuestion } from "./review";
 import { useRetrieval } from "./retrieval";
 import { useLibrary } from "./library";
 import { useUi } from "./ui";
@@ -24,7 +25,10 @@ export const useAuth = defineStore("auth", () => {
     invalidateRequests();
     useLibrary().reset();
     useRetrieval().$reset();
+    useReviewQuestion().$reset();
     sessionStorage.removeItem("paperflow-back");
+    for (const key of Object.keys(sessionStorage))
+      if (key.startsWith("pf-review-")) sessionStorage.removeItem(key);
     token.value = undefined;
     user.value = undefined;
     options.value = undefined;

@@ -8,11 +8,12 @@ from typing import Any
 from fastapi import Request, Response
 from starlette.types import Receive, Scope, Send
 
-from app.ai.deepseek import DeepSeek, problem
+from app.ai.deepseek import DeepSeek, ModelError, problem
 from app.ai.prompts import messages
 from app.core.config import settings
 from app.core.exceptions import failure
 from app.models.ai import Call
+from app.rag.evidence import Evidence
 from app.repositories.ai import finish
 from app.schemas.ai import Selection
 
@@ -28,6 +29,7 @@ class AssistantResponse(Response):
         data: Selection | tuple[str, str],
         call: Call,
         turn: tuple[int, int] | None = None,
+        review: tuple[int, list[Evidence]] | None = None,
     ):
         super().__init__(
             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
@@ -37,6 +39,7 @@ class AssistantResponse(Response):
         self.data = data
         self.call = call
         self.turn = turn
+        self.review = review
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         async def disconnected() -> None:
@@ -104,12 +107,25 @@ class AssistantResponse(Response):
                                 if monotonic() - checkpoint >= 0.6:
                                     await persist(self.turn, call, answer)
                                     checkpoint = monotonic()
-                            await event("delta", text=part.text)
+                            if self.review:
+                                answer += part.text
+                                if len(answer) > 36000:
+                                    raise ModelError("structure", "报告过长，未发布")
+                            else:
+                                await event("delta", text=part.text)
                         if part.finish_reason == "length":
                             truncated = True
                         for key in ("input_tokens", "output_tokens", "total_tokens"):
                             if getattr(part, key) is not None:
                                 setattr(call, key, getattr(part, key))
+                if self.review and not truncated:
+                    from app.repositories.review import publish
+                    from app.services.review import parse_report
+
+                    await event("phase", stage="校验中")
+                    parsed = parse_report(answer, self.review[1])
+                    await event("phase", stage="保存中")
+                    await publish(self.review[0], call.user_id, parsed)
                 call.status = "truncated" if truncated else "completed"
         except (asyncio.CancelledError, ConnectionError):
             call.status = "stopped"

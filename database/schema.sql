@@ -314,3 +314,37 @@ CREATE TABLE message_citations (
 )CHARSET=utf8mb4;
 
 UPDATE alembic_version SET version_num='0007' WHERE alembic_version.version_num = '0006';
+
+-- Running upgrade 0007 -> 0008
+
+CREATE TABLE paper_reviews (
+    id INTEGER NOT NULL AUTO_INCREMENT,
+    user_id INTEGER NOT NULL,
+    paper_id INTEGER NOT NULL,
+    version INTEGER NOT NULL,
+    schema_version INTEGER NOT NULL,
+    state VARCHAR(16) NOT NULL,
+    ticket VARCHAR(32),
+    expires DATETIME,
+    request_id VARCHAR(32),
+    model VARCHAR(96),
+    sources JSON NOT NULL,
+    coverage JSON NOT NULL,
+    report JSON,
+    tree JSON,
+    revision INTEGER NOT NULL,
+    error VARCHAR(160),
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (id),
+    FOREIGN KEY(request_id) REFERENCES ai_call_logs (request_id) ON DELETE SET NULL,
+    FOREIGN KEY(user_id, paper_id) REFERENCES papers (user_id, id) ON DELETE CASCADE,
+    UNIQUE (request_id),
+    UNIQUE (ticket)
+)CHARSET=utf8mb4;
+
+CREATE INDEX ix_review_expiry ON paper_reviews (state, expires);
+
+CREATE INDEX ix_review_history ON paper_reviews (user_id, paper_id, id);
+
+UPDATE alembic_version SET version_num='0008' WHERE alembic_version.version_num = '0007';

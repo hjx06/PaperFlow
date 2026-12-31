@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.db.session import sessions
 from app.models.ai import Call
 from app.models.chat import Message
+from app.models.review import Review
 from app.schemas.ai import Filters, Record, Report
 
 
@@ -52,11 +53,29 @@ async def reserve(db: AsyncSession, uid: int, rid: str, action: str) -> Call:
 async def finish(call: Call) -> None:
     call.ended_at = now()
     async with sessions.begin() as db:
+        if call.action == "paper_review" and call.status != "completed":
+            await db.execute(
+                update(Review)
+                .where(Review.request_id == call.request_id, Review.state == "running")
+                .values(
+                    state=call.status,
+                    error={
+                        "stopped": "已停止",
+                        "failed": "生成或校验失败",
+                        "truncated": "输出截断，未发布",
+                    }.get(call.status),
+                )
+            )
         await db.merge(call)
 
 
 async def recover() -> None:
     async with sessions.begin() as db:
+        await db.execute(
+            update(Review)
+            .where(Review.state == "running")
+            .values(state="failed", error="服务重启，请重新准备")
+        )
         await db.execute(
             update(Message)
             .where(Message.status == "running")

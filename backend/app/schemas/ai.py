@@ -7,7 +7,7 @@ from app.core.config import settings
 from app.schemas.library import Input
 
 Action = Literal["translate", "explain", "summarize", "ask"]
-LoggedAction = Literal[Action, "rag_qa"]
+LoggedAction = Literal[Action, "rag_qa","paper_review"]
 Status = Literal["running", "completed", "stopped", "truncated", "failed"]
 
 

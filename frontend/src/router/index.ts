@@ -41,6 +41,7 @@ export const pages = [
 
 import type { Component } from "vue";
 const views: Record<string, () => Promise<{ default: Component }>> = {
+  "mindmap/:id": () => import("@/views/ReviewPage.vue"),
   chat: () => import("@/views/ChatPage.vue"),
   retrieval: () => import("@/views/RetrievalPage.vue"),
   library: () => import("@/views/LibraryPage.vue"),
@@ -101,6 +102,16 @@ const router = createRouter({
       component: AppLayout,
       meta: { private: true },
       children: [
+        {
+          path: "review/:id?",
+          meta: { title: "论文精读", icon: BookOpenText },
+          component: () => import("@/views/ReviewPage.vue"),
+        },
+        {
+          path: "mindmap",
+          meta: { title: "思维导图", icon: Network },
+          component: () => import("@/views/ReviewPage.vue"),
+        },
         ...pages
           .slice(0, 13)
           .filter(([path]) => path !== "reader/:id")

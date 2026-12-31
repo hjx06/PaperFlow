@@ -1,0 +1,270 @@
+.review {
+  position: relative;
+  height: calc(100dvh - 140px);
+  min-height: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.review h1,
+.review h2 {
+  font: 600 26px/1.45 var(--serif);
+  margin: 12px 0;
+}
+.review h2 {
+  font-size: 20px;
+}
+.review button,
+.review a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  color: var(--accent);
+  font-size: 13px;
+  border-radius: 5px;
+}
+.review button:hover,
+.review .on {
+  background: var(--hit);
+  color: var(--amber);
+}
+.review button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.review .ink {
+  background: var(--primary);
+  color: var(--bg);
+  padding: 7px 12px;
+}
+.review button svg {
+  width: 16px;
+  height: 16px;
+}
+.review .lineTools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.review .reviewHead {
+  border-bottom: 1px solid var(--text);
+  padding-bottom: 10px;
+}
+.reviewHead strong {
+  min-width: 90px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  flex: 1;
+  font: 600 20px var(--serif);
+}
+.review small,
+.review .job {
+  color: var(--muted);
+  font-size: 12px;
+}
+.review [role="alert"],
+.review .reviewRef {
+  color: var(--amber);
+}
+.pickPaper {
+  display: grid;
+  gap: 10px;
+  max-width: 800px;
+  width: 100%;
+  margin: 0 auto;
+  overflow: auto;
+}
+.review .pickPaper a,
+.historyEntry {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+}
+.reviewEmpty {
+  max-width: 650px;
+  margin: 10vh auto;
+  color: var(--muted);
+}
+.reviewEmpty h1 {
+  color: var(--text);
+}
+.reviewDrawer,
+.inspector {
+  background: var(--surface);
+  width: 318px;
+  max-width: 96%;
+  padding: 18px;
+  overflow: auto;
+  box-shadow: var(--shadow);
+  flex: none;
+}
+.reviewDrawer {
+  position: absolute;
+  right: 0;
+  inset-block: 0;
+  z-index: 6;
+  border: 1px solid var(--line);
+}
+.reviewDrawer.left {
+  left: 0;
+  right: auto;
+}
+.historyEntry small,
+.inspector label {
+  display: block;
+  margin: 7px 0;
+}
+.review .outlineItem {
+  display: block;
+  text-align: left;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+.previewSheet,
+.reportBody,
+.mapView {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  gap: 8px;
+}
+.previewSheet {
+  overflow: auto;
+}
+.previewSheet .excerpts,
+.reportScroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 150px;
+  flex: 1;
+}
+.review article {
+  background: var(--surface);
+  border-left: 2px solid var(--amber);
+  margin: 10px 0;
+  padding: 12px 18px;
+}
+.review input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+.review blockquote,
+.reportScroll p {
+  white-space: pre-wrap;
+  font: 16px/1.9 var(--serif);
+  margin: 9px 0;
+}
+.reportScroll {
+  padding: 0 clamp(10px, 5vw, 80px) 45px;
+}
+.reportScroll section {
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+}
+.tableScroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.review table {
+  min-width: 740px;
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.review th,
+.review td {
+  text-align: left;
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  max-width: 240px;
+}
+.review th {
+  background: var(--soft);
+}
+.review .board {
+  display: flex;
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  border: 1px solid var(--line);
+}
+.mapCanvas {
+  flex: 1;
+  min-width: 0;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  overflow: hidden;
+}
+.mapCanvas [data-id] {
+  cursor: pointer;
+  font-size: 14px;
+}
+.mapCanvas [data-id]:focus rect {
+  stroke: var(--accent);
+}
+.review .mapView input:not([type="checkbox"]) {
+  width: 130px;
+  padding: 4px;
+}
+.review textarea {
+  resize: vertical;
+  min-height: 74px;
+  font-size: 14px;
+}
+.inspector p,
+.inspector details {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 10px;
+}
+.inspector summary {
+  cursor: pointer;
+}
+@media (max-width: 1100px) {
+  .review .inspector {
+    position: absolute;
+    right: 0;
+    inset-block: 0;
+    z-index: 3;
+    border-left: 1px solid var(--line);
+  }
+}
+@media (max-width: 720px) {
+  .review {
+    font-size: 13px;
+    height: calc(100dvh - 132px);
+  }
+  .review .lineTools {
+    gap: 2px;
+  }
+  .reviewHead strong {
+    flex-basis: 75%;
+    font-size: 17px;
+  }
+  .review button,
+  .review a {
+    padding: 5px;
+  }
+  .review .inspector {
+    max-width: 91%;
+  }
+  .review .mapView > .lineTools {
+    max-height: 128px;
+    overflow: auto;
+  }
+  .review .reportScroll {
+    padding: 0 3px 35px;
+  }
+  .review h1 {
+    font-size: 21px;
+  }
+  .review .reviewHead {
+    padding-bottom: 4px;
+  }
+}

@@ -27,7 +27,11 @@ export async function generate(
   const response = await postStream("/papers/" + id + "/ai/stream", input, signal);
   return readStream(response, append);
 }
-export async function readStream(response: Response, append: (s: string) => void) {
+export async function readStream(
+  response: Response,
+  append: (s: string) => void,
+  phase?: (stage: string) => void,
+) {
   if (!response.body || !response.headers.get("content-type")?.includes("text/event-stream"))
     throw new Error("未收到事件流");
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -52,6 +56,8 @@ export async function readStream(response: Response, append: (s: string) => void
           .join("\n");
         if (!raw.trim()) continue;
         const event = JSON.parse(raw);
+        if (name === "meta") phase?.("生成中");
+        if (name === "phase") phase?.(event.stage);
         if (name === "delta") append(event.text);
         if (name === "usage") tokens = event.total_tokens;
         if (name === "error") throw new Error(event.message);

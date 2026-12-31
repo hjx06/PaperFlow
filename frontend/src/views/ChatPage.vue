@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { useReviewQuestion } from "@/stores/review";
 import { useRouter, useRoute } from "vue-router";
 import {
   PanelLeft,
@@ -210,6 +211,9 @@ watch(
         .map(Number)
         .filter((i) => i > 0);
       apply(route.query.papers ? { ids } : {}, cat.modes.includes("hybrid") ? "hybrid" : "bm25");
+      const draft = useReviewQuestion();
+      if (ids.length === 1 && draft.paper === ids[0]) q.value = draft.text;
+      draft.$reset();
       if (route.query.session) await load(Number(route.query.session), true);
     } catch (e) {
       if (!signal.aborted) failure(e);
