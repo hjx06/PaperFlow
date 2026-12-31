@@ -7,6 +7,7 @@ from app.core.config import settings
 from app.schemas.library import Input
 
 Action = Literal["translate", "explain", "summarize", "ask"]
+LoggedAction = Literal[Action, "rag_qa"]
 Status = Literal["running", "completed", "stopped", "truncated", "failed"]
 
 
@@ -41,7 +42,7 @@ class Availability(BaseModel):
 class Filters(Input):
     start: date | None = None
     end: date | None = None
-    action: Action | None = None
+    action: LoggedAction | None = None
     status: Status | None = None
     model: str | None = Field(None, max_length=96)
     page: int = Field(1, ge=1, le=1000000)
@@ -52,7 +53,7 @@ class Record(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     request_id: str
     user_id: int
-    action: Action
+    action: LoggedAction
     requested_model: str
     model: str | None
     status: Status

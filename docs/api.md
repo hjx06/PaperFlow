@@ -1,6 +1,6 @@
-# PaperFlow API 0.6.0
+# PaperFlow API 0.7.0
 
-开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 60 个操作，其中第六阶段新增 10 个。
+开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 69 个操作，其中第七阶段新增 9 个。
 
 ## 调用规则
 
@@ -206,3 +206,25 @@ data: {"request_id":"c","category":"protocol","message":"模型响应不完整�
 scope 省略或 {} 表示全部，ids 最多 200 项，空数组表示零篇。folder 为文件夹 ID，与 ids 互斥。query 为 1 至 500 个字符，top_k 为 1 至 10，mode 可选 bm25、vector、hybrid。向量模式不可用时返回 409 或 503，界面可显式切换关键词模式。
 
 第七阶段可直接调用 app.rag.search 的 await retrieve(user_id, Scope(ids=[12]), query, top_k=5, mode="hybrid")。user_id 必须来自当前认证上下文。Results.items 中 Evidence 含 paper_id、title、chunk_id、version、page、section、text、boxes、channels 和 citation。引用编号只在当前结果有效，长期链接使用 /reader/{paper_id}?evidence={chunk_id}。取证时调用 await locate(db, user_id, paper_id, chunk_id)，授权失败或失效时不显示旧摘录。
+
+## 0.7.0 文献问答
+
+以下均使用登录凭证，路径省略 /api/v1。JSON 成功响应沿用 data 外层封装。提问和确认只用 POST 正文。
+
+|路径|方法与内容|
+|---|---|
+|/chat/sessions|GET 的 page 从 1 开始，每页 20 条，返回 items 和 more。POST 接受 scope、mode，返回新会话|
+|/chat/sessions/{id}|PATCH 传 title，最多 100 字。DELETE 级联删除，运行中请先停止|
+|/chat/sessions/{id}/messages|GET 返回 session、items、configured。每条消息独立携带 context 及 sources|
+|/chat/sessions/{id}/prepare|POST 传 question、scope、mode。返回单次 ticket、用户消息、候选来源、历史、通知与配置状态|
+|/chat/sessions/{id}/cancel|POST 撤销待确认预览，不产生调用|
+|/chat/sessions/{id}/stream|POST 传 ticket、按预览顺序勾选的 chunk_id 数组 ids、confirmed=true|
+|/chat/messages/{id}/citations/{number}|GET 重新检查当前登录者和证据，返回保留原编号的 Evidence|
+
+```json
+{"question":"两篇论文分别报告了哪些指标？","scope":{"ids":[32,18]},"mode":"hybrid"}
+```
+
+scope 同全文检索，范围顺序决定“第二篇”的含义。确认最多 8 项，禁止覆盖正文和页码。未授权或失效来源 404，版本变化、过期、重复确认或没有有效证据 409，参数错误 422，调用受限 429，未配置 503。检索弱相关或范围不足可返回 200 和提示，ticket 为空时不能生成。
+
+POST SSE 开始前可返回 JSON 错误。握手后依次发送 meta、多个 delta.text、usage、done，done 包含 status、model 和文献问答的 warning。错误以 error 结束。断开连接停止上游，不自动重试。usage 未知为 null。前端仅在应用本身 401 时续签一次。上游凭证拒绝转换为网关错误。结束时重新读取消息，核验引用和状态。日志筛选 action=rag_qa。

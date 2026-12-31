@@ -258,3 +258,59 @@ CREATE INDEX ix_chunks_job ON paper_chunks (version);
 CREATE INDEX ix_chunks_version ON paper_chunks (user_id, paper_id, version, page, ordinal);
 
 UPDATE alembic_version SET version_num='0006' WHERE alembic_version.version_num = '0005';
+
+-- Running upgrade 0006 -> 0007
+
+CREATE TABLE chat_sessions (
+    id INTEGER NOT NULL AUTO_INCREMENT,
+    user_id INTEGER NOT NULL,
+    title VARCHAR(100) NOT NULL,
+    scope JSON NOT NULL,
+    mode VARCHAR(12) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (id),
+    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE,
+    UNIQUE (user_id, id)
+)CHARSET=utf8mb4;
+
+CREATE INDEX ix_chat_recent ON chat_sessions (user_id, updated_at);
+
+CREATE TABLE chat_messages (
+    id INTEGER NOT NULL AUTO_INCREMENT,
+    user_id INTEGER NOT NULL,
+    chat_id INTEGER NOT NULL,
+    `role` VARCHAR(12) NOT NULL,
+    content TEXT NOT NULL,
+    status VARCHAR(16) NOT NULL,
+    context JSON NOT NULL,
+    ticket VARCHAR(32),
+    expires DATETIME,
+    request_id VARCHAR(32),
+    warning VARCHAR(200),
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (id),
+    FOREIGN KEY(request_id) REFERENCES ai_call_logs (request_id) ON DELETE SET NULL,
+    FOREIGN KEY(user_id, chat_id) REFERENCES chat_sessions (user_id, id) ON DELETE CASCADE,
+    UNIQUE (request_id),
+    UNIQUE (ticket)
+)CHARSET=utf8mb4;
+
+CREATE INDEX ix_chat_order ON chat_messages (user_id, chat_id, id);
+
+CREATE TABLE message_citations (
+    message_id INTEGER NOT NULL,
+    number INTEGER NOT NULL,
+    paper_id INTEGER NOT NULL,
+    chunk_id VARCHAR(32) NOT NULL,
+    version INTEGER NOT NULL,
+    page INTEGER NOT NULL,
+    digest VARCHAR(64) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (message_id, number),
+    FOREIGN KEY(message_id) REFERENCES chat_messages (id) ON DELETE CASCADE
+)CHARSET=utf8mb4;
+
+UPDATE alembic_version SET version_num='0007' WHERE alembic_version.version_num = '0006';

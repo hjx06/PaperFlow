@@ -239,6 +239,38 @@ async def evaluate() -> None:
         ]
         (out / "report.md").write_text("\n".join(report) + "\n", encoding="utf8")
         print("\n".join(report[-8:]))
+        if "--qa" in sys.argv:
+            chat = (await c.post("chat/sessions", json={})).json()["data"]["id"]
+            for i, (question, _) in enumerate(LABELS + [("F1", None)]):
+                r = await c.post(
+                    f"chat/sessions/{chat}/prepare", json={"question": question}
+                )
+                assert r.status_code == 200, r.status_code
+                data = r.json()["data"]
+                codes = [
+                    mapping[e["paper_id"]] + str(e["page"]) for e in data["sources"]
+                ]
+                print(i + 1, codes, data["context"]["notice"], bool(data["ticket"]))
+                if i in [3, 12, 13, 14]:
+                    assert not data["ticket"]
+                for e in data["sources"]:
+                    source = (
+                        await c.get(
+                            f"chat/messages/{data['id']}/citations/{e['citation']}"
+                        )
+                    ).json()["data"]
+                    assert all(
+                        source[k] == e[k]
+                        for k in (
+                            "chunk_id",
+                            "paper_id",
+                            "page",
+                            "boxes",
+                            "citation",
+                            "version",
+                            "text",
+                        )
+                    )
     await engine.dispose()
 
 

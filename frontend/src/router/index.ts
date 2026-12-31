@@ -41,6 +41,7 @@ export const pages = [
 
 import type { Component } from "vue";
 const views: Record<string, () => Promise<{ default: Component }>> = {
+  chat: () => import("@/views/ChatPage.vue"),
   retrieval: () => import("@/views/RetrievalPage.vue"),
   library: () => import("@/views/LibraryPage.vue"),
   favorites: () => import("@/views/LibraryPage.vue"),

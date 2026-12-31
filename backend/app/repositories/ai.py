@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.db.session import sessions
 from app.models.ai import Call
+from app.models.chat import Message
 from app.schemas.ai import Filters, Record, Report
 
 
@@ -56,6 +57,11 @@ async def finish(call: Call) -> None:
 
 async def recover() -> None:
     async with sessions.begin() as db:
+        await db.execute(
+            update(Message)
+            .where(Message.status == "running")
+            .values(status="failed", warning="服务重启，回答未完成")
+        )
         await db.execute(
             update(Call)
             .where(Call.status == "running")

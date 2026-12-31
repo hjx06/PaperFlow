@@ -249,6 +249,12 @@ function star(p: Paper) {
       <template v-if="selected.length">
         <b>已选 {{ selected.length }} 篇</b>
         <template v-if="!trash">
+          <button
+            class="link"
+            @click="router.push({ path: '/chat', query: { papers: selected.join(',') } })"
+          >
+            针对所选论文提问
+          </button>
           <button class="link" :disabled="busyIndex" @click="indexAction(selected)">
             建立索引
           </button>

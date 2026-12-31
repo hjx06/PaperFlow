@@ -1,6 +1,6 @@
 # MySQL 8 数据结构
 
-初始版本 0001，当前版本 0006。项目库 paperflow 使用 utf8mb4，Alembic 管理 alembic_version。database/schema.sql 由离线迁移生成，供审阅，避免与在线升级重复执行。
+初始版本 0001，当前版本 0007。项目库 paperflow 使用 utf8mb4，Alembic 管理 alembic_version。database/schema.sql 由离线迁移生成，供审阅，避免与在线升级重复执行。
 
 |users 字段|类型|约束或用途|
 |---|---|---|
@@ -90,3 +90,9 @@ ix_library_updated、ix_library_folder、ix_library_star 按用户和回收状�
 index_jobs.id 同时标识任务和索引版本。记录归属、文件 SHA-256、策略、模型、维度、度量、处理计数、时间和错误。paper_chunks 使用用户、论文、版本的复合外键，按页码和块顺序查询。块 ID 也是 Chroma ID，Chroma 仅存向量和归属、版本元数据。原文、检索文本、章节与位置映射保留在 MySQL。
 
 批次写入独立版本并校验全部 ID 后，事务切换 active，旧版标记 cleanup，后台幂等清理。失败保留旧版。回收后禁止召回，恢复时只复用匹配版本。中断的运行任务重启后标为失败，可重试，排队任务继续执行。删除索引时先撤销访问再清理。降级到 0005 会删除两张索引表，Chroma 在数据库迁移之外，需单独管理。开发库只做正向升级，回退验证使用一次性库。
+
+## 0007 会话与引用
+
+chat_sessions 保存 user_id、标题、默认范围、检索方式和时间。chat_messages 通过 user_id、chat_id 复合外键约束归属，按 id 排序。用户提问兼作准备记录，ticket 唯一且限时，回答的 request_id 唯一关联 ai_call_logs。context 含范围、实际模式、论文序号、检索耗时、有限问题上下文和提示。
+
+message_citations 的联合主键是消息 ID 和当轮编号，保存论文 ID、块 ID、版本、页码和证据指纹。预览引用确认后改由回答保存选中的引用。无旧块强外键，不重复保存摘录。回收和重建可使定位失效，原回答继续留在用户会话。删除会话级联删除消息与引用，脱敏日志独立保留。降级按引用、消息、会话的顺序删除表，只在一次性库验证。

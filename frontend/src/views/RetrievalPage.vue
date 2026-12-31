@@ -188,6 +188,12 @@ onBeforeUnmount(() => {
             查看原文
             <ArrowUpRight />
           </RouterLink>
+          <RouterLink
+            style="margin-left: 1rem"
+            :to="{ path: '/chat', query: { papers: String(e.paper_id) } }"
+          >
+            带入问答
+          </RouterLink>
         </div>
       </article>
     </template>

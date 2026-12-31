@@ -30,6 +30,7 @@ import { source, locationOf } from "@/api/retrieval";
 import { useAuth } from "@/stores/auth";
 import ThemeToggle from "@/components/common/ThemeToggle.vue";
 import SelectionAssistant from "@/components/reader/SelectionAssistant.vue";
+import { MessagesSquare } from "lucide-vue-next";
 import { actions, type Action } from "@/api/ai";
 import PdfPage from "@/components/reader/PdfPage.vue";
 import ContentsPane from "@/components/reader/ContentsPane.vue";
@@ -126,7 +127,10 @@ function toggle(side: "left" | "right") {
 }
 function back() {
   const prev = history.state?.back;
-  if (typeof prev === "string" && /^\/(library|favorites|dashboard|retrieval)(\?|$)/.test(prev))
+  if (
+    typeof prev === "string" &&
+    /^\/(library|favorites|dashboard|retrieval|chat)(\?|$)/.test(prev)
+  )
     router.back();
   else router.replace("/library");
 }
@@ -481,6 +485,13 @@ onBeforeUnmount(() => {
         <ListTree />
       </button>
       <h1 :title="paper?.title">{{ paper?.title || "文献阅读" }}</h1>
+      <button
+        title="问这篇论文"
+        aria-label="问这篇论文"
+        @click="router.push({ path: '/chat', query: { papers: String(id) } })"
+      >
+        <MessagesSquare />
+      </button>
       <div class="paging">
         <button title="上一页" :disabled="page <= 1" @click="goto(page - 1)">
           <ChevronLeft />

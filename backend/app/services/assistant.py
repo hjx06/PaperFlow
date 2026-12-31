@@ -22,7 +22,13 @@ class AssistantResponse(Response):
 
     media_type = "text/event-stream"
 
-    def __init__(self, request: Request, data: Selection, call: Call):
+    def __init__(
+        self,
+        request: Request,
+        data: Selection | tuple[str, str],
+        call: Call,
+        turn: tuple[int, int] | None = None,
+    ):
         super().__init__(
             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
         )
@@ -30,6 +36,7 @@ class AssistantResponse(Response):
         self.request = request
         self.data = data
         self.call = call
+        self.turn = turn
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         async def disconnected() -> None:
@@ -63,7 +70,14 @@ class AssistantResponse(Response):
                 }
             )
 
-        system, prompt = messages(self.data)
+        system, prompt = (
+            self.data if isinstance(self.data, tuple) else messages(self.data)
+        )
+        answer = ""
+        checkpoint = start
+        warning = None
+        if self.turn:
+            from app.services.dialog import persist
         client: DeepSeek = self.request.app.state.llm
         truncated = False
         try:
@@ -85,6 +99,11 @@ class AssistantResponse(Response):
                         if part.text:
                             if call.first_ms is None:
                                 call.first_ms = part.elapsed_ms
+                            if self.turn:
+                                answer += part.text
+                                if monotonic() - checkpoint >= 0.6:
+                                    await persist(self.turn, call, answer)
+                                    checkpoint = monotonic()
                             await event("delta", text=part.text)
                         if part.finish_reason == "length":
                             truncated = True
@@ -102,7 +121,10 @@ class AssistantResponse(Response):
         finally:
             call.elapsed_ms = round((monotonic() - start) * 1000)
             try:
-                await asyncio.shield(finish(call))
+                if self.turn:
+                    warning = await asyncio.shield(persist(self.turn, call, answer))
+                else:
+                    await asyncio.shield(finish(call))
             except Exception:  # noqa: BLE001  协议边界屏蔽携带敏感信息的异常
                 logging.getLogger("uvicorn.error").error(
                     "AI log write failed id=%s", call.request_id
@@ -121,5 +143,10 @@ class AssistantResponse(Response):
                 output_tokens=call.output_tokens,
                 total_tokens=call.total_tokens,
             )
-            await event("done", status=call.status, model=call.model)
+            await event(
+                "done",
+                status=call.status,
+                model=call.model,
+                **({"warning": warning} if self.turn else {}),
+            )
         await send({"type": "http.response.body", "body": b""})

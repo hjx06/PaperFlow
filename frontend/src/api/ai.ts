@@ -25,6 +25,9 @@ export async function generate(
   append: (s: string) => void,
 ) {
   const response = await postStream("/papers/" + id + "/ai/stream", input, signal);
+  return readStream(response, append);
+}
+export async function readStream(response: Response, append: (s: string) => void) {
   if (!response.body || !response.headers.get("content-type")?.includes("text/event-stream"))
     throw new Error("未收到事件流");
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();

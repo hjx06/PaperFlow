@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from "vue";
-import { actions, aiStatus, type Availability, type Action } from "@/api/ai";
+import { actions as selectionActions, aiStatus, type Availability } from "@/api/ai";
 import { request } from "@/api/http";
 const props = defineProps<{ admin?: boolean }>();
 const states = {
@@ -71,6 +71,8 @@ async function load(n = 1) {
   }
 }
 onMounted(() => load());
+const actions = { ...selectionActions, rag_qa: "文献问答" };
+type Action = keyof typeof actions;
 </script>
 <template>
   <section class="aiReport">
