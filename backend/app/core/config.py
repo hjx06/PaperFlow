@@ -25,7 +25,14 @@ class Settings(BaseSettings):
     token_minutes: PositiveInt = 20
     llm_base_url: str = "https://api.deepseek.com"
     llm_api_key: SecretStr = SecretStr("")
-    llm_model: str = "deepseek-chat"
+    llm_model: str = "deepseek-flash"
+    llm_selection_limit: PositiveInt = Field(6000, le=12000)
+    llm_question_limit: PositiveInt = Field(500, le=2000)
+    llm_per_minute: PositiveInt = Field(8, le=120)
+    llm_max_tokens: PositiveInt = Field(2048, le=8192)
+    llm_idle_timeout: PositiveInt = 20
+    llm_connect_timeout: PositiveInt = 5
+    llm_read_timeout: PositiveInt = 15
     llm_timeout: PositiveInt = 60
     embedding_model: str = "BAAI/bge-m3"
     storage_dir: Path = Path("storage")

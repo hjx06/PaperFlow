@@ -398,3 +398,68 @@
     padding: 0 8px;
   }
 }
+.notesPane.rside {
+  width: clamp(300px, 24vw, 370px);
+}
+.notesPane .sideTabs {
+  border-bottom: 1px solid var(--line);
+  gap: 12px;
+  position: sticky;
+  top: -18px;
+  background: var(--bg);
+  z-index: 1;
+  padding: 6px 0;
+}
+.notesPane .sideTabs button {
+  font: 600 17px var(--serif);
+  color: var(--muted);
+  border-radius: 0;
+}
+.notesPane .sideTabs [aria-pressed="true"] {
+  color: var(--text);
+  box-shadow: 0 2px var(--amber);
+}
+.sideTabs small {
+  margin-left: 6px;
+  font: 13px sans-serif;
+}
+.selectionMenu .aiMore {
+  display: none;
+}
+.aiSelect {
+  display: flex;
+  color: var(--accent);
+  border-left: 1px solid var(--line);
+  padding-left: 4px;
+}
+@media (max-width: 949px) {
+  .notesPane.rside {
+    width: min(360px, 90vw);
+  }
+}
+@media (max-width: 639px) {
+  .selectionMenu {
+    flex-wrap: wrap;
+    width: min(336px, calc(100vw - 12px));
+    justify-content: space-around;
+    gap: 0;
+  }
+  .selectionMenu button {
+    padding: 0 5px;
+  }
+  .selectionMenu .aiMore {
+    display: flex;
+    color: var(--accent);
+  }
+  .aiSelect {
+    display: none;
+    border: 0;
+    padding: 0;
+  }
+  .aiSelect.expanded {
+    display: flex;
+    width: 100%;
+    justify-content: space-around;
+    border-top: 1px solid var(--line);
+  }
+}

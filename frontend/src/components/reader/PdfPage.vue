@@ -8,6 +8,7 @@ const props = defineProps<{
   page: PDFPageProxy;
   view: PageViewport;
   marks: Mark[];
+  source?: Rect[];
   selected: number;
   hits: Hit[];
   current?: Hit;
@@ -144,6 +145,12 @@ onBeforeUnmount(() => {
   <canvas ref="canvas" :class="{ painted: done }" />
   <template v-if="!thumb">
     <div class="inkLayer">
+      <i
+        v-for="(r, i) in source"
+        :key="'a' + i"
+        class="mint emphasis aiOrigin"
+        :style="styleBox(view, r)"
+      />
       <i
         v-for="({ r, m }, i) in marks"
         :key="i"

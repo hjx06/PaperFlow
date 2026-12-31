@@ -1,4 +1,4 @@
-# PaperFlow 0.4.0 架构
+# PaperFlow 0.5.0 架构
 
 前端使用 Vue、Pinia、Vue Router 和 Axios。Vite 将 /api 转发给 FastAPI，后端采用模块化单体。MySQL 8 保存账号、偏好与会话，storage/avatars 保存处理后的头像。第一阶段的服务探测、请求 ID、异常包装和异步连接池继续使用。
 
@@ -45,6 +45,11 @@
 
 有效标记优先于显式页码，其次恢复已保存进度，否则从第一页开始。以阅读区顶部的页内偏移除以当前页显示高度得到 position，缩放或改变窗宽时重新计算滚动距离。目标页渲染成功才记录阅读，滚动防抖 450 毫秒，跳转、页面隐藏和站内离开时尽快提交。单阅读实例串行写入，等待队列只保留最新位置，失败显示重试。不同设备或标签页同时阅读同一篇时按服务端最终提交顺序覆盖。
 
-## 后续边界
+## 选段辅助链路
 
-向量模型、问答和对比仍在计划中。ai/contracts.py 只声明模型适配器，rag/evidence.py 只描述引用位置。后续按阶段接入 BGE-M3、ChromaDB 和 BM25。SSE 将单独处理事件流、取消与结束信号。
+- ReaderPage 复制 Location 的页码、PDF 矩形和原文快照。SelectionAssistant.vue 在内存中管理确认、生成、停止、失败与重试。切换侧栏保留回答，替换选段会中止旧任务。来源复用 goToLocation 和 PdfPage 的 styleBox 短时强调，另存调用原批注编辑器，保存前可修改。
+- api/http.ts 的 postStream 使用内存令牌，应用鉴权在发送响应头前返回 401 / 10401 才允许复用 Pinia 续签一次。api/ai.ts 使用 TextDecoderStream 分帧，requestAnimationFrame 合并视图更新，Vue 纯文本插值。卸载、账号变化和停止触发 AbortController。开发代理传递断连。
+- api/v1/ai.py 复用 Me、Admin、readable，按所有者锁顺序复查文献，repositories/ai.py 用当前读检查近一分钟调用和进行中记录。函数级依赖退出时提交占位记录并释放连接。services/assistant.py 的 ASGI Response 并行监听断开和模型工作任务，检查上游 HTTP 状态后才发送 SSE。终态写入使用独立事务并屏蔽常规取消。启动恢复遗留运行记录，当前限定单实例单工作进程。
+- app/ai/deepseek.py 实现 contracts.py 的普通及流式协议，HTTPX 0.29.0 与 FastAPI 0.170.5 在本机验证。lifespan 管理连接池，限制官方 HTTPS 根路径及 /v1，不跟随重定向，不读取系统代理。默认连接 5 秒、读取 15 秒、有效事件间隔 20 秒、生成总时间 60 秒。结构化生成暂未启用。
+- app/ai/prompts.py 将固定任务与输入数据分隔。不启用工具、不回传推理、不记录提示词。只发送选段和提问所需内容，不发送文件、用户、文献编号、页码或坐标。模型仍可能误解原文，结果需人工核对。
+- 后续检索应独立维护用户、文献版本、页码、文本偏移和矩形映射。索引前明确授权，回收站与权限变更联动失效。当前无向量模型、索引或全文问答。

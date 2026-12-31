@@ -20,6 +20,7 @@ async function load() {
   }
 }
 onMounted(load);
+import AiReport from "@/components/AiReport.vue";
 </script>
 <template>
   <h1>用户概览</h1>
@@ -38,4 +39,5 @@ onMounted(load);
     用户管理
     <ArrowRight />
   </RouterLink>
+  <AiReport admin />
 </template>

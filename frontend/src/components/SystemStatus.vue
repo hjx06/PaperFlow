@@ -7,6 +7,7 @@ import PageHeader from "@/components/common/PageHeader.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
 import { useStatus } from "@/composables/useStatus";
 const { backend, db, info, busy, error, refresh } = useStatus();
+import AiReport from "@/components/AiReport.vue";
 </script>
 <template>
   <PageHeader title="系统状态">
@@ -38,4 +39,5 @@ const { backend, db, info, busy, error, refresh } = useStatus();
     </div>
     <ErrorState v-if="error">{{ error }}</ErrorState>
   </section>
+  <AiReport />
 </template>

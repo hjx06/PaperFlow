@@ -29,7 +29,19 @@ export default defineConfig(({ mode }) => {
       port: Number(env.VITE_PORT || 5173),
       strictPort: true,
       proxy: {
-        "/api": { target: env.VITE_PROXY_TARGET || "http://127.0.0.1:8000", changeOrigin: true },
+        "/api": {
+          target: env.VITE_PROXY_TARGET || "http://127.0.0.1:8000",
+          changeOrigin: true,
+          configure(proxy) {
+            // 浏览器停止读取时，代理也须断开上游，避免继续生成。
+            proxy.on("proxyReq", (upstream, req, res) => {
+              if (req.url?.endsWith("/ai/stream"))
+                res.once("close", () => {
+                  if (!res.writableEnded) upstream.destroy();
+                });
+            });
+          },
+        },
       },
     },
   };

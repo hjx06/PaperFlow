@@ -1,6 +1,6 @@
 # MySQL 8 数据结构
 
-初始版本 0001，当前版本 0004。项目库 paperflow 使用 utf8mb4，Alembic 管理 alembic_version。database/schema.sql 由离线迁移生成，供审阅，避免与在线升级重复执行。
+初始版本 0001，当前版本 0005。项目库 paperflow 使用 utf8mb4，Alembic 管理 alembic_version。database/schema.sql 由离线迁移生成，供审阅，避免与在线升级重复执行。
 
 |users 字段|类型|约束或用途|
 |---|---|---|
@@ -70,3 +70,17 @@ ix_library_updated、ix_library_folder、ix_library_star 按用户和回收状�
 |annotations|rects JSON、quote TEXT、note TEXT、color VARCHAR(12)|未旋转的 PDF 矩形数组、摘录、批注和颜色。纯高亮的 note 为空字符串|
 
 已复核隔离库账号、偏好、文献和分组关联的迁移前后快照。临时库完成升级、回退至 0003、重新升级与 check。降级直接删表，由 MySQL 一并移除依赖外键的索引，降级会丢失阅读数据。开发库只做正向升级，当前 0004 (head)，check 无结构差异。
+
+## 0005 ai_call_logs
+
+独立迁移 0005_ai_calls.py 创建一张表。request_id 为服务端生成的 32 位十六进制主键，user_id 引用 users.id 并级联删除。索引为 (user_id, started_at)、(started_at)、(status, started_at)。无文献名称、内容、问题、回答、密钥和请求头字段。
+
+|字段|含义|
+|---|---|
+|action、requested_model、model|动作、请求模型、上游实际返回的模型名，未返回时 model 为空|
+|started_at、ended_at|UTC DATETIME(6)，开始及结束时间，另有公共 created_at、updated_at|
+|first_ms、elapsed_ms|首个正文增量及总耗时，毫秒，缺失为 NULL|
+|input_tokens、output_tokens、total_tokens|仅记录上游累计用量，未返回为 NULL，缓存与推理子项不重复相加|
+|status、error|running、completed、stopped、truncated、failed 以及可空的脱敏分类|
+
+启动将遗留 running 标记 failed / restart，结束时间为恢复时刻，未知耗时和用量不补值。开发库和隔离库均由 0004 正向升级到 0005，check 无差异。隔离库迁移前后比对旧表，包括 reading_progress、annotations。一次性库验证回退到 0004 后重新升级，回退会删除全部调用日志。

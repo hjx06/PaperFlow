@@ -1,4 +1,4 @@
-"""后续模型适配器契约，当前没有联网实现。"""
+"""模型适配器契约。流中 text 为增量，用量为上游累计值。"""
 
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -12,6 +12,8 @@ class Generation:
     elapsed_ms: int
     input_tokens: int | None = None
     output_tokens: int | None = None
+    total_tokens: int | None = None
+    finish_reason: str | None = None
 
 
 class LanguageModel(Protocol):

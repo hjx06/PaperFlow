@@ -1,7 +1,9 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from importlib.resources import files
 
+import httpx
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,12 +12,14 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.responses import HTMLResponse
 
-from app.api.v1 import admin, auth, library, reader, users
+from app.ai.deepseek import DeepSeek
+from app.api.v1 import admin, ai, auth, library, reader, users
 from app.api.v1.system import router
 from app.core.config import ROOT, settings
 from app.core.exceptions import http_error, invalid
 from app.core.logging import log_request
 from app.db.session import engine
+from app.repositories.ai import recover
 
 
 @asynccontextmanager
@@ -24,7 +28,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         (ROOT / settings.storage_dir / folder).mkdir(parents=True, exist_ok=True)
     (ROOT / settings.vector_dir).mkdir(parents=True, exist_ok=True)
     try:
-        yield
+        if engine is not None:
+            try:
+                await recover()
+            except Exception:  # noqa: BLE001  协议边界屏蔽携带敏感信息的异常
+                logging.getLogger("uvicorn.error").warning(
+                    "AI 日志恢复失败，请检查数据库及迁移"
+                )
+        async with httpx.AsyncClient(trust_env=False) as client:
+            app.state.llm = DeepSeek(client)
+            yield
     finally:
         if engine is not None:
             await engine.dispose()
@@ -32,7 +45,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.4.0",
+    version="0.5.0",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
@@ -55,6 +68,7 @@ for group in (
     admin.router,
     library.router,
     reader.router,
+    ai.router,
 ):
     app.include_router(group, prefix="/api/v1")
 app.mount(

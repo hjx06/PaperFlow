@@ -96,3 +96,37 @@ export function upload<T>(
 export async function download(url: string, signal?: AbortSignal) {
   return (await client.get<Blob>(url, { responseType: "blob", signal, timeout: 180000 })).data;
 }
+// 流式 POST 只在应用层开流前的 401 续签一次。跨会话或已停止的任务不能重放。
+export async function postStream(url: string, data: unknown, signal: AbortSignal) {
+  const owner = session;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    signal.throwIfAborted();
+    const token = tokenProvider();
+    if (!token || session !== owner) throw new ApiError("登录已失效", 401);
+    const response = await fetch(client.getUri({ url }), {
+      method: "POST",
+      credentials: "include",
+      redirect: "error",
+      signal,
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+      },
+      body: JSON.stringify(data),
+    });
+    if (response.ok) return response;
+    const body = await response.json().catch(() => null);
+    if (
+      !attempt &&
+      response.status === 401 &&
+      body?.code === 10401 &&
+      owner === session &&
+      !signal.aborted &&
+      (token !== tokenProvider() || (await renew()))
+    )
+      continue;
+    throw new ApiError(body?.message || "生成失败，请重试", response.status);
+  }
+  throw new ApiError("登录已失效", 401);
+}

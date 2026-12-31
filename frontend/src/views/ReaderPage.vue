@@ -28,6 +28,8 @@ import type { Paper } from "@/types/library";
 import { ApiError } from "@/api/http";
 import { useAuth } from "@/stores/auth";
 import ThemeToggle from "@/components/common/ThemeToggle.vue";
+import SelectionAssistant from "@/components/reader/SelectionAssistant.vue";
+import { actions, type Action } from "@/api/ai";
 import PdfPage from "@/components/reader/PdfPage.vue";
 import ContentsPane from "@/components/reader/ContentsPane.vue";
 import { selectionRects } from "@/components/reader/location";
@@ -250,13 +252,26 @@ function capture() {
     say("选区过长，请分段标记");
     return;
   }
+  tools.value = false;
   selectedText.value = { page: n, rects, quote };
   const box = range.getBoundingClientRect();
   popup.value = {
-    left: Math.max(6, Math.min(innerWidth - 286, box.left + box.width / 2 - 140)) + "px",
+    left:
+      Math.max(
+        6,
+        Math.min(
+          innerWidth - (innerWidth < 640 ? 342 : 520),
+          box.left + box.width / 2 - (innerWidth < 640 ? 168 : 255),
+        ),
+      ) + "px",
     top:
-      Math.max(6, Math.min(innerHeight - 58, box.top > 120 ? box.top - 56 : box.bottom + 10)) +
-      "px",
+      Math.max(
+        6,
+        Math.min(
+          innerHeight - 108,
+          box.top > 120 ? box.top - (innerWidth < 640 ? 92 : 56) : box.bottom + 10,
+        ),
+      ) + "px",
   };
 }
 function delayed() {
@@ -272,10 +287,39 @@ async function copy() {
     say("请按 Ctrl+C 复制选区");
   }
 }
-function showEditor(mark?: Mark) {
-  origin.value = mark || selectedText.value;
+const assistant = ref<InstanceType<typeof SelectionAssistant>>(),
+  aiTab = ref(false),
+  tools = ref(false),
+  flash = ref<Location>();
+let flashTimer: number;
+function assist(task: Action) {
+  const loc = selectedText.value;
+  if (!loc) return;
+  const snapshot: Location = {
+    page: loc.page,
+    quote: loc.quote,
+    rects: loc.rects.map((r) => [...r]),
+  };
+  clearSelection();
+  right.value = true;
+  aiTab.value = true;
+  if (narrow.value) left.value = false;
+  assistant.value?.select(snapshot, task);
+}
+function locate(loc: Location) {
+  closeMobile();
+  clearTimeout(flashTimer);
+  flash.value = undefined;
+  nextTick(() => {
+    goToLocation(loc);
+    flash.value = loc;
+    flashTimer = window.setTimeout(() => (flash.value = undefined), 3000);
+  });
+}
+function showEditor(mark?: Mark, source?: Location, text = "") {
+  origin.value = mark || source || selectedText.value;
   if (!origin.value) return;
-  draft.value = mark?.note || "";
+  draft.value = mark?.note || text;
   color.value = mark?.color || color.value;
   editing.value = mark?.id || 0;
   failure.value = "";
@@ -290,7 +334,7 @@ async function save(quick = false) {
     origin.value = selectedText.value;
     draft.value = "";
   }
-  if (!origin.value) return;
+  if (!origin.value || Array.from(draft.value).length > 8000) return;
   busy.value = true;
   failure.value = "";
   const data = { color: color.value, note: draft.value };
@@ -325,6 +369,7 @@ async function remove(m: Mark) {
   }
 }
 function focusMark(mid: number, reveal = true) {
+  aiTab.value = false;
   selected.value = mid;
   filter.value = "";
   notesOnly.value = false;
@@ -388,6 +433,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   ctrl.abort();
   clearTimeout(timer);
+  clearTimeout(flashTimer);
   clearTimeout(selectionTimer);
   document.removeEventListener("selectionchange", delayed);
   document.removeEventListener("fullscreenchange", syncFull);
@@ -536,6 +582,7 @@ onBeforeUnmount(() => {
               :view="row.view"
               :marks="marks.filter((m) => m.page === row.n)"
               :selected="selected"
+              :source="flash?.page === row.n ? flash.rects : undefined"
               :hits="hits.filter((h) => h.page === row.n)"
               :current="hits[active]"
               @vue:before-unmount="readyPages.delete(row.n)"
@@ -548,36 +595,48 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-      <section v-if="right" class="rside notesPane">
-        <div class="row">
-          <h2>
+      <section v-show="right" class="rside notesPane">
+        <div class="row sideTabs">
+          <button :aria-pressed="!aiTab" @click="aiTab = false">
             批注
             <small>{{ marks.length }}</small>
-          </h2>
-          <button class="ml-auto" title="关闭批注" @click="right = false"><X /></button>
+          </button>
+          <button :aria-pressed="aiTab" @click="aiTab = true">选段助手</button>
+          <button class="ml-auto" title="关闭侧栏" @click="right = false"><X /></button>
         </div>
-        <input v-model="filter" type="search" placeholder="检索摘录与批注" />
-        <label>
-          <input v-model="notesOnly" type="checkbox" />
-          只看有批注的摘录
-        </label>
-        <p v-if="!filtered.length">
-          {{ marks.length ? "没有符合条件的标记" : "选中正文，添加高亮或批注。" }}
-        </p>
-        <article
-          v-for="m in filtered"
-          :id="'mark-' + m.id"
-          :key="m.id"
-          :class="[m.color, { chosen: selected === m.id }]"
-        >
-          <div class="row">
-            <button @click="show(m)">第 {{ m.page }} 页</button>
-            <button title="编辑批注" class="ml-auto" @click="showEditor(m)"><Pencil /></button>
-            <button title="删除标记" @click="remove(m)"><Trash2 /></button>
-          </div>
-          <button class="excerpt" @click="show(m)">{{ m.quote }}</button>
-          <p v-if="m.note">{{ m.note }}</p>
-        </article>
+        <SelectionAssistant
+          v-show="aiTab"
+          :id="id"
+          ref="assistant"
+          :signal="ctrl.signal"
+          @locate="locate"
+          @save="(loc, text) => showEditor(undefined, loc, text)"
+          @notice="say"
+        />
+        <template v-if="!aiTab">
+          <input v-model="filter" type="search" placeholder="检索摘录与批注" />
+          <label>
+            <input v-model="notesOnly" type="checkbox" />
+            只看有批注的摘录
+          </label>
+          <p v-if="!filtered.length">
+            {{ marks.length ? "没有符合条件的标记" : "选中正文，添加高亮或批注。" }}
+          </p>
+          <article
+            v-for="m in filtered"
+            :id="'mark-' + m.id"
+            :key="m.id"
+            :class="[m.color, { chosen: selected === m.id }]"
+          >
+            <div class="row">
+              <button @click="show(m)">第 {{ m.page }} 页</button>
+              <button title="编辑批注" class="ml-auto" @click="showEditor(m)"><Pencil /></button>
+              <button title="删除标记" @click="remove(m)"><Trash2 /></button>
+            </div>
+            <button class="excerpt" @click="show(m)">{{ m.quote }}</button>
+            <p v-if="m.note">{{ m.note }}</p>
+          </article>
+        </template>
       </section>
     </div>
     <footer class="rfoot">
@@ -599,6 +658,10 @@ onBeforeUnmount(() => {
         <MessageSquarePlus />
         写批注
       </button>
+      <button class="aiMore" :aria-expanded="tools" @click="tools = !tools">更多</button>
+      <div class="aiSelect" :class="{ expanded: tools }">
+        <button v-for="(name, key) in actions" :key="key" @click="assist(key)">{{ name }}</button>
+      </div>
     </div>
     <dialog ref="dialog" class="noteDialog" @cancel="busy && $event.preventDefault()">
       <form @submit.prevent="save()">
@@ -618,18 +681,19 @@ onBeforeUnmount(() => {
             {{ color === c ? "✓" : "" }}
           </button>
         </div>
-        <textarea
-          v-model="draft"
-          maxlength="8000"
-          rows="5"
-          placeholder="记录观点、疑问或研究线索"
-        ></textarea>
+        <textarea v-model="draft" rows="5" placeholder="记录观点、疑问或研究线索"></textarea>
+        <small :class="{ failed: Array.from(draft).length > 8000 }">
+          {{ Array.from(draft).length }} / 8000 字
+          {{ Array.from(draft).length > 8000 ? "请精简后保存" : "" }}
+        </small>
         <p v-if="failure" class="failed" role="alert">{{ failure }}</p>
         <div class="row justify-end">
           <button type="button" class="secondary" :disabled="busy" @click="dialog?.close()">
             取消
           </button>
-          <button class="primary" :disabled="busy">{{ busy ? "保存中…" : "保存标记" }}</button>
+          <button class="primary" :disabled="busy || Array.from(draft).length > 8000">
+            {{ busy ? "保存中…" : "保存标记" }}
+          </button>
         </div>
       </form>
     </dialog>

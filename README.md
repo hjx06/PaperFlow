@@ -1,6 +1,6 @@
 # PaperFlow · 研析智库
 
-基于 RAG 的学术文献智能问答与对比分析系统。第四阶段 0.4.0 已提供 PDF 阅读、文内检索、高亮与批注、进度恢复、个人文献库、用户认证、个人中心和管理后台。问答与对比仍在规划中。
+基于 RAG 的学术文献智能问答与对比分析系统。第五阶段 0.5.0 已提供 DeepSeek 选段助手、调用统计、 PDF 阅读、文内检索、高亮与批注、进度恢复、个人文献库、用户认证、个人中心和管理后台。全文问答与文献对比仍在规划中。
 
 ## 在本机启动
 
@@ -83,7 +83,7 @@ JWT_SECRET 由初始化脚本生成。LLM_API_KEY 可留空。存储目录相对
 
 首次使用请通过 /register 创建普通用户，用户名以字母开头，3–32 位，密码需包含字母和数字且至少 8 位。可用用户名或邮箱登录。工作区右上角头像菜单可进入个人设置、切换主题或退出。系统状态位于 /settings?tab=system。上传头像时选择图片后再确认上传。修改密码会退出所有设备。
 
-本机已迁移到 0004。更新旧版环境时，先执行 setup.ps1 更新依赖，将 backend/.env 的 TOKEN_MINUTES 设为 20，确认目标库和备份，再在 backend 执行 Alembic 升级。后端沿用 PyMuPDF，前端需要更新依赖。
+本机已迁移到 0005。更新旧版环境时，先执行 setup.ps1 更新依赖，将 backend/.env 的 TOKEN_MINUTES 设为 20，确认目标库和备份，再在 backend 执行 Alembic 升级。后端沿用 PyMuPDF，前端需要更新依赖。
 
 ### 创建管理员
 
@@ -106,4 +106,16 @@ Set-Location ..
 .\backend\.venv\Scripts\ruff.exe check backend/app backend/tests
 ```
 
-迁移与测试只使用本机 3308 上的独立测试库。其他机器需先建库并在 .runtime/stage2.json 填写 DB_NAME、DB_USER、DB_PASSWORD 三个字符串。库名须以 paperflow_test_ 开头，后缀只含小写字母或数字，账号仅授权该测试库。直接在普通开发库运行 pytest 会跳过数据库用例。本轮 66 项后端测试通过，Edge 截图索引位于 .runtime/stage4/index.html，仅保存在本机。
+迁移与测试只使用本机 3308 上的独立测试库。其他机器需先建库并在 .runtime/stage2.json 填写 DB_NAME、DB_USER、DB_PASSWORD 三个字符串。库名须以 paperflow_test_ 开头，后缀只含小写字母或数字，账号仅授权该测试库。直接在普通开发库运行 pytest 会跳过数据库用例。本轮 85 项后端测试通过，Edge 截图索引位于 .runtime/stage5/index.html，仅保存在本机。
+
+## 使用选段助手
+
+在 backend/.env 中手动设置 LLM_BASE_URL=https://api.deepseek.com、LLM_MODEL=deepseek-flash 和 LLM_API_KEY。仅在本机后端填写自己的密钥，禁止贴入聊天、前端或版本库。旧环境不会自动换模型。2026-12-31 按 [模型与价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 与 [对话补全](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/) 核对，文档当前列出 deepseek-flash 和 deepseek-v4-pro，旧默认 deepseek-chat 未列入可用名称。默认使用 Flash 非思考模式，按输入缓存和输出分别计价，本站只记录 Token。
+
+首次从 0004 升级请先备份，按上面的迁移步骤升级至 0005。修改配置后在根目录执行 .\scripts\stop-dev.ps1 和 .\scripts\start-dev.ps1。在 [系统状态](http://localhost:5173/settings?tab=system) 查看配置和自己的调用记录。配置检测不会消费，也不能证明密钥有效。未配置时其他功能照常可用。
+
+在阅读器中选择同页文字，窄屏点“更多”，选择翻译、解释、概括或提问。核对摘录与输出语言，再点“确认发送”。这会把选段和主动填写的问题发送给外部 DeepSeek 服务，可能计费。可停止、返回原文、复制或另存批注。另存后仍须点击“保存标记”。未保存的回答随页面关闭或更换选段清除。管理员在 [管理后台](http://localhost:5173/admin) 核对脱敏记录。
+
+- 默认单人并发 1，每分钟 8 次。选段 6000 字、问题 500 字、输出 2048 Token。超时及限额见 backend/.env.example。单进程运行，反向代理禁用缓冲、自动重试和断开后继续转发。
+- 生成失败时按 [接口文档](docs/api.md) 检查配置、授权、余额、限流和超时。已产生的输出不会自动重播，停止前产生的 Token 仍可能收费。请勿发送无权共享的内容。
+- 本轮使用合成 PDF 与 HTTPX MockTransport 验证，无真实扣费或真实模型质量评估。详见 [验收记录](docs/progress.md)。

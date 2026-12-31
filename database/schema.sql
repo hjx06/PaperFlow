@@ -172,3 +172,34 @@ CREATE TABLE reading_progress (
 CREATE INDEX ix_recent_reading ON reading_progress (user_id, last_read, paper_id);
 
 UPDATE alembic_version SET version_num='0004' WHERE alembic_version.version_num = '0003';
+
+-- Running upgrade 0004 -> 0005
+
+CREATE TABLE ai_call_logs (
+    request_id VARCHAR(32) NOT NULL,
+    user_id INTEGER NOT NULL,
+    action VARCHAR(16) NOT NULL,
+    requested_model VARCHAR(96) NOT NULL,
+    model VARCHAR(96),
+    started_at DATETIME(6) NOT NULL,
+    ended_at DATETIME(6),
+    first_ms INTEGER,
+    elapsed_ms INTEGER,
+    input_tokens INTEGER,
+    output_tokens INTEGER,
+    total_tokens INTEGER,
+    status VARCHAR(16) NOT NULL,
+    error VARCHAR(32),
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (request_id),
+    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+)CHARSET=utf8mb4;
+
+CREATE INDEX ix_ai_owner_time ON ai_call_logs (user_id, started_at);
+
+CREATE INDEX ix_ai_state_time ON ai_call_logs (status, started_at);
+
+CREATE INDEX ix_ai_time ON ai_call_logs (started_at);
+
+UPDATE alembic_version SET version_num='0005' WHERE alembic_version.version_num = '0004';

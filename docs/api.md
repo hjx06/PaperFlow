@@ -1,4 +1,4 @@
-# PaperFlow API 0.4.0
+# PaperFlow API 0.5.0
 
 开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 46 个操作，其中第四阶段新增 8 个。
 
@@ -130,3 +130,57 @@ Authorization: Bearer <access_token>
 ```json
 {"page":2,"rects":[[50,590,450,610],[50,560,220,580]],"quote":"跨行原文摘录","note":"核对实验条件","color":"mint"}
 ```
+
+## 选段助手
+
+以下路径省略 /api/v1。均需登录，普通 JSON 接口沿用 Result。未配置密钥时状态可查看，生成拒绝。状态检测不访问供应商。
+
+|方法与路径|说明|
+|---|---|
+|GET /ai/status|configured、model、actions、selection_limit、question_limit、per_minute|
+|POST /papers/{key}/ai/stream|本人在库文章，POST SSE，浏览器提交选段，服务端核对归属、页码和长度，不能证明文字出自该页|
+|GET /ai/calls|只返回本人的记录及汇总|
+|GET /admin/ai/calls|管理员全站统计，不提供对话、文献与密钥|
+
+请求示例为合成数据。action 支持 translate、explain、summarize、ask。仅 ask 需要 question，target 支持中文和英文，默认中文。confirmed 必须为 true，不接受模型、服务地址等额外字段。
+
+```json
+{"action":"ask","page":1,"quote":"A sample sentence.","question":"选段是否提供数据？","target":"中文","confirmed":true}
+```
+
+响应 Content-Type 为 text/event-stream，Cache-Control 为 no-store，X-Accel-Buffering 为 no。以下是协议示意，ID 简写，非真实调用。每个事件以空行结束，request_id 对应响应头和日志。只有 done 且 status 为 completed 才完整。
+
+```text
+event: meta
+data: {"request_id":"a","model":"deepseek-flash"}
+
+event: delta
+data: {"request_id":"a","text":"示意增量"}
+
+event: usage
+data: {"request_id":"a","input_tokens":null,"output_tokens":null,"total_tokens":null}
+
+event: done
+data: {"request_id":"a","status":"completed"}
+
+```
+
+达到输出限制时末帧改为以下事件，前端提示截断。用户主动停止直接中断连接，服务端关闭上游并记录 stopped，此时没有末帧。
+
+```text
+event: done
+data: {"request_id":"b","status":"truncated","model":"deepseek-flash"}
+
+```
+
+开流后失败以下列事件结束，不再发 done。若连接直接消失或上游缺少 [DONE]，保留部分内容并标记未完成。上游 usage 跟随末块或独立返回均可，未收到不估算。
+
+```text
+event: error
+data: {"request_id":"c","category":"protocol","message":"模型响应不完整，请重试"}
+
+```
+
+开流前按 HTTP 返回 JSON。应用 401 可续签一次，跨用户或已回收 404，参数 422，本地或上游限流 429。上游 401/403 转 502 credentials，余额不足 503 balance，服务异常 503 upstream，连接失败 503 network，超时 504 timeout，未配置 503。失败不会自动重调模型。校验拒绝的请求不会记作调用。
+
+统计参数 start、end 为包含两端的 UTC 日期，action、status 与 model 为精确筛选，模型匹配请求名或实际名，page 从 1 开始，size 默认 10，最大 50。count 包含全部匹配请求，successes 只计 completed，成功率为二者比值，停止、截断、失败及进行中均在分母中。tokens 仅汇总非空 total_tokens，unknown 为未知次数，avg_ms 仅统计有耗时的记录。rows 按时间倒序，字段见数据库文档。无费用估算。
