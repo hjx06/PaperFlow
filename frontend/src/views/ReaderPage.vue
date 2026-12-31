@@ -26,6 +26,7 @@ import { reader, colors, type Color, type Mark, type Location, type Rect } from 
 import { detail, saveFile } from "@/api/library";
 import type { Paper } from "@/types/library";
 import { ApiError } from "@/api/http";
+import { source, locationOf } from "@/api/retrieval";
 import { useAuth } from "@/stores/auth";
 import ThemeToggle from "@/components/common/ThemeToggle.vue";
 import SelectionAssistant from "@/components/reader/SelectionAssistant.vue";
@@ -125,7 +126,7 @@ function toggle(side: "left" | "right") {
 }
 function back() {
   const prev = history.state?.back;
-  if (typeof prev === "string" && /^\/(library|favorites|dashboard)(\?|$)/.test(prev))
+  if (typeof prev === "string" && /^\/(library|favorites|dashboard|retrieval)(\?|$)/.test(prev))
     router.back();
   else router.replace("/library");
 }
@@ -144,6 +145,15 @@ async function load() {
     if (ctrl.signal.aborted) return;
     paper.value = info;
     marks.value = list;
+    let hit: Location | undefined;
+    if (route.query.evidence) {
+      try {
+        hit = locationOf(await source(id, String(route.query.evidence), ctrl.signal));
+      } catch (e) {
+        say((e as Error).message);
+      }
+      if (ctrl.signal.aborted) return;
+    }
     const target = list.find((m) => m.id === Number(route.query.mark));
     const n = Number(route.query.page);
     if (route.query.mark && !target) say("标记不存在，已恢复阅读位置");
@@ -153,11 +163,32 @@ async function load() {
     await open(
       file,
       position,
-      target ||
+      hit ||
+        target ||
         (Number.isInteger(n) && n >= 1 && n <= info.pages
           ? { page: n, rects: [], quote: "" }
           : undefined),
     );
+    if (hit) {
+      const loc = hit;
+      const emphasize = () => {
+        flash.value = loc;
+        flashTimer = window.setTimeout(() => (flash.value = undefined), 6500);
+      };
+      if (readyPages.has(loc.page)) emphasize();
+      else {
+        const unwatch = watch(
+          () => readyPages.has(loc.page),
+          (ok) => {
+            if (ok) {
+              unwatch();
+              emphasize();
+            }
+          },
+        );
+        ctrl.signal.addEventListener("abort", unwatch, { once: true });
+      }
+    }
   } catch (e) {
     if (!ctrl.signal.aborted)
       error.value =

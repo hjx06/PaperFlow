@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from pydantic import Field, PositiveInt, SecretStr
@@ -34,6 +35,12 @@ class Settings(BaseSettings):
     llm_connect_timeout: PositiveInt = 5
     llm_read_timeout: PositiveInt = 15
     llm_timeout: PositiveInt = 60
+    model_dir: Path = Path("models-cache/bge-m3")
+    embedding_batch: PositiveInt = Field(2, le=4)
+    embedding_threads: PositiveInt = Field(3, le=8)
+    chunk_size: PositiveInt = Field(480, ge=128, le=640)
+    chunk_overlap: int = Field(72, ge=0, le=96)
+    retrieval_candidates: int = Field(20, ge=10, le=100)
     embedding_model: str = "BAAI/bge-m3"
     storage_dir: Path = Path("storage")
     vector_dir: Path = Path("storage/vectors")
@@ -56,4 +63,9 @@ class Settings(BaseSettings):
         )
 
 
-settings = Settings()
+# 隔离库的测试进程由脚本显式提供配置，不读取开发 .env。
+settings = (
+    Settings(_env_file=None)
+    if os.getenv("DB_NAME", "").startswith("paperflow_test_")
+    else Settings()
+)

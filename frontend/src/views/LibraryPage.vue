@@ -3,6 +3,9 @@ import { computed, ref, watch, onBeforeUnmount, onMounted } from "vue";
 import { useRoute, useRouter, type LocationQueryRaw } from "vue-router";
 import { Download, Star, FileUp, SlidersHorizontal, Search, Trash2, Undo2 } from "lucide-vue-next";
 import { ElMessage } from "element-plus";
+import { useIndexes } from "@/composables/useIndexes";
+import { labels as indexLabels, running } from "@/api/retrieval";
+import { useRetrieval } from "@/stores/retrieval";
 import { useLibrary } from "@/stores/library";
 import * as api from "@/api/library";
 import type { Group, GroupKind, Paper, Action, Listing } from "@/types/library";
@@ -33,6 +36,7 @@ const changed = computed(() => ["folder", "tag", "year", "favorite"].some((k) =>
 const sort = computed(() => String(query.value.sort || (trash.value ? "deleted" : "created")));
 const params = computed(() => ({
   q: query.value.q,
+  indexed: query.value.indexed,
   folder: query.value.folder,
   tag: query.value.tag,
   year: query.value.year,
@@ -41,6 +45,14 @@ const params = computed(() => ({
   sort: sort.value,
   page: page.value,
 }));
+const { jobs, busyIndex, indexAction } = useIndexes(
+  computed(() => (trash.value ? [] : result.value?.items.map((p) => p.id) || [])),
+);
+const retrieval = useRetrieval();
+function fullText() {
+  retrieval.choose(selected.value);
+  router.push("/retrieval");
+}
 const life = new AbortController();
 let timer: number;
 function navigate(fields: LocationQueryRaw, replace = false) {
@@ -188,7 +200,7 @@ function star(p: Paper) {
           type="search"
           maxlength="255"
           aria-label="检索文献"
-          placeholder="搜索题名、作者、DOI 或文件名"
+          placeholder="搜题录 · 题名、作者、DOI 或文件名"
           @input="search"
         />
       </label>
@@ -213,6 +225,18 @@ function star(p: Paper) {
       </button>
     </div>
     <div class="selection row">
+      <button v-if="!trash" class="link" @click="fullText">全文检索 ↗</button>
+      <select
+        v-if="!trash"
+        class="indexFilter"
+        aria-label="索引状态"
+        :value="query.indexed || ''"
+        @change="navigate({ indexed: ($event.target as HTMLSelectElement).value || undefined })"
+      >
+        <option value="">全部索引状态</option>
+        <option value="true">已建索引</option>
+        <option value="false">未建索引</option>
+      </select>
       <label v-if="result?.items.length && !error">
         <input
           type="checkbox"
@@ -225,6 +249,16 @@ function star(p: Paper) {
       <template v-if="selected.length">
         <b>已选 {{ selected.length }} 篇</b>
         <template v-if="!trash">
+          <button class="link" :disabled="busyIndex" @click="indexAction(selected)">
+            建立索引
+          </button>
+          <button :disabled="busyIndex" @click="indexAction(selected, 'rebuild')">批量重建</button>
+          <button
+            v-if="selected.some((i) => jobs[i] && running(jobs[i]))"
+            @click="indexAction(selected, 'stop')"
+          >
+            停止建库
+          </button>
           <button @click="choose('move')">移动到</button>
           <button @click="choose('tag')">添加标签</button>
           <button class="failed" @click="choose('trash')">移入回收站</button>
@@ -262,6 +296,37 @@ function star(p: Paper) {
             <button v-for="t in p.tags" :key="t.id" @click="navigate({ tag: t.id })">
               # {{ t.name }}
             </button>
+          </div>
+          <div v-if="!trash && jobs[p.id]" class="indexLine">
+            <template v-for="j in [jobs[p.id]]" :key="j.id || 0">
+              <span :class="{ available: j.active }">{{ indexLabels[j.status] }}</span>
+              <template v-if="running(j)">
+                <progress
+                  v-if="['encoding', 'splitting', 'parsing'].includes(j.status)"
+                  :max="j.total"
+                  :value="j.done"
+                />
+                <span v-if="['encoding', 'splitting', 'parsing'].includes(j.status)">
+                  {{ j.done }} / {{ j.total }} {{ j.status === "encoding" ? "块" : "页" }}
+                </span>
+                <button :disabled="busyIndex" @click="indexAction([p.id], 'stop')">停止</button>
+              </template>
+              <template v-else>
+                <span v-if="j.chunks">{{ j.chunks }} 块</span>
+                <span v-if="j.skipped">跳过 {{ j.skipped }} 页</span>
+                <button
+                  :disabled="busyIndex"
+                  @click="indexAction([p.id], j.status === 'none' ? 'start' : 'rebuild')"
+                >
+                  {{ j.status === "none" ? "建立索引" : j.status === "ready" ? "重建" : "重试" }}
+                </button>
+                <button v-if="j.id" :disabled="busyIndex" @click="indexAction([p.id], 'remove')">
+                  移除索引
+                </button>
+                <span v-if="j.error" class="failed">{{ j.error }}</span>
+              </template>
+              <span v-if="j.active && j.active !== j.status">原索引仍可用</span>
+            </template>
           </div>
         </template>
         <template #after="{ paper: p }">

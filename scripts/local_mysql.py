@@ -1,6 +1,6 @@
 """使用相对 argv[0] 防止 Windows MySQL 截断中文路径。"""
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 runtime = Path(__file__).resolve().parents[1] / ".runtime"
 base = runtime / "mysql8"

@@ -23,7 +23,10 @@ for key in ("DB_NAME", "DB_USER", "DB_PASSWORD"):
 env.update(
     DB_HOST="127.0.0.1",
     DB_PORT="3308",
+    CORS_ORIGINS='["http://test","http://localhost:5173"]',
     JWT_SECRET=secrets.token_hex(32),
+    LLM_API_KEY="",
+    MODEL_DIR=".runtime/pytest-model",
     STORAGE_DIR=".runtime/pytest-storage",
     VECTOR_DIR=".runtime/pytest-vectors",
 )

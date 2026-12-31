@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -13,12 +14,14 @@ from starlette.exceptions import HTTPException
 from starlette.responses import HTMLResponse
 
 from app.ai.deepseek import DeepSeek
-from app.api.v1 import admin, ai, auth, library, reader, users
+from app.api.v1 import admin, ai, auth, library, reader, retrieval, users
 from app.api.v1.system import router
 from app.core.config import ROOT, settings
 from app.core.exceptions import http_error, invalid
 from app.core.logging import log_request
 from app.db.session import engine
+from app.rag import vectors
+from app.rag.jobs import worker
 from app.repositories.ai import recover
 
 
@@ -37,15 +40,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 )
         async with httpx.AsyncClient(trust_env=False) as client:
             app.state.llm = DeepSeek(client)
-            yield
+            vectors.start()
+            task = asyncio.create_task(worker()) if engine is not None else None
+            try:
+                yield
+            finally:
+                if task:
+                    task.cancel()
+                    await asyncio.gather(task, return_exceptions=True)
     finally:
+        await asyncio.to_thread(vectors.close)
         if engine is not None:
             await engine.dispose()
 
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.5.0",
+    version="0.6.0",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
@@ -69,6 +80,7 @@ for group in (
     library.router,
     reader.router,
     ai.router,
+    retrieval.router,
 ):
     app.include_router(group, prefix="/api/v1")
 app.mount(

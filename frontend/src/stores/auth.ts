@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { ApiError, request, setTokenProvider, invalidateRequests } from "@/api/http";
+import { useRetrieval } from "./retrieval";
 import { useLibrary } from "./library";
 import { useUi } from "./ui";
 import type { Options, Person, Ticket, Identity } from "@/types/account";
@@ -22,6 +23,8 @@ export const useAuth = defineStore("auth", () => {
     generation++;
     invalidateRequests();
     useLibrary().reset();
+    useRetrieval().$reset();
+    sessionStorage.removeItem("paperflow-back");
     token.value = undefined;
     user.value = undefined;
     options.value = undefined;

@@ -30,7 +30,7 @@ const ui = useUi(),
       <span>{{ lib.running ? "导入中" : "导入 PDF" }}</span>
     </button>
     <nav>
-      <template v-for="[path, title, icon] in pages.slice(0, auth.admin ? 10 : 9)" :key="path">
+      <template v-for="[path, title, icon] in pages.slice(0, auth.admin ? 11 : 10)" :key="path">
         <hr v-if="['favorites', 'settings'].includes(path)" />
         <RouterLink
           :to="'/' + path"

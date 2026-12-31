@@ -1,4 +1,12 @@
-import { computed, ref, shallowRef, onMounted, onBeforeUnmount, nextTick } from "vue";
+import {
+  computed,
+  ref,
+  shallowReactive,
+  shallowRef,
+  onMounted,
+  onBeforeUnmount,
+  nextTick,
+} from "vue";
 import {
   getDocument,
   GlobalWorkerOptions,
@@ -62,7 +70,7 @@ export function usePages(api: ReturnType<typeof reader>, signal: AbortSignal) {
     ),
   );
   const scale = computed(() => layout.value[page.value - 1]?.view.scale || 1);
-  const readyPages = new Set<number>();
+  const readyPages = shallowReactive(new Set<number>());
   function locate(y: number) {
     const probe = y + 20;
     return layout.value.find((r) => r.y + r.view.height + 9 > probe) || layout.value.at(-1);

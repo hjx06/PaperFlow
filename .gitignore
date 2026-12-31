@@ -16,6 +16,7 @@ models-cache/
 *.safetensors
 *.bin
 *.pt
+*.part
 *.onnx
 *.pdf
 *.sqlite*

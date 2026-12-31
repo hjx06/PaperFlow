@@ -123,6 +123,22 @@ async def batch(db: AsyncSession, uid: int, data: Batch) -> int:
         if any(counts[key] >= 100 for key in ids - linked):
             raise HTTPException(409, "每篇文献最多关联 100 个标签")
     now = utc_now()
+    if data.action == "trash":
+        from app.rag.jobs import invalidate
+
+        await invalidate(db, uid, ids)
+    if data.action == "restore":
+        import asyncio
+
+        from app.rag.jobs import check_file, invalidate
+        from app.services.pdf_store import paper_path
+
+        for p in rows:
+            path = paper_path(uid, p.storage_key)
+            if not path.is_file() or not await asyncio.to_thread(
+                check_file, path, p.sha256
+            ):
+                await invalidate(db, uid, {p.id}, True)
     for row in rows:
         match data.action:
             case "move":

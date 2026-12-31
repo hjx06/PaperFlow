@@ -1,6 +1,6 @@
 # MySQL 8 数据结构
 
-初始版本 0001，当前版本 0005。项目库 paperflow 使用 utf8mb4，Alembic 管理 alembic_version。database/schema.sql 由离线迁移生成，供审阅，避免与在线升级重复执行。
+初始版本 0001，当前版本 0006。项目库 paperflow 使用 utf8mb4，Alembic 管理 alembic_version。database/schema.sql 由离线迁移生成，供审阅，避免与在线升级重复执行。
 
 |users 字段|类型|约束或用途|
 |---|---|---|
@@ -84,3 +84,9 @@ ix_library_updated、ix_library_folder、ix_library_star 按用户和回收状�
 |status、error|running、completed、stopped、truncated、failed 以及可空的脱敏分类|
 
 启动将遗留 running 标记 failed / restart，结束时间为恢复时刻，未知耗时和用量不补值。开发库和隔离库均由 0004 正向升级到 0005，check 无差异。隔离库迁移前后比对旧表，包括 reading_progress、annotations。一次性库验证回退到 0004 后重新升级，回退会删除全部调用日志。
+
+## 0006 检索索引
+
+index_jobs.id 同时标识任务和索引版本。记录归属、文件 SHA-256、策略、模型、维度、度量、处理计数、时间和错误。paper_chunks 使用用户、论文、版本的复合外键，按页码和块顺序查询。块 ID 也是 Chroma ID，Chroma 仅存向量和归属、版本元数据。原文、检索文本、章节与位置映射保留在 MySQL。
+
+批次写入独立版本并校验全部 ID 后，事务切换 active，旧版标记 cleanup，后台幂等清理。失败保留旧版。回收后禁止召回，恢复时只复用匹配版本。中断的运行任务重启后标为失败，可重试，排队任务继续执行。删除索引时先撤销访问再清理。降级到 0005 会删除两张索引表，Chroma 在数据库迁移之外，需单独管理。开发库只做正向升级，回退验证使用一次性库。

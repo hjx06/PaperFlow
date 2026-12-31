@@ -1,6 +1,6 @@
-# PaperFlow API 0.5.0
+# PaperFlow API 0.6.0
 
-开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 46 个操作，其中第四阶段新增 8 个。
+开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 60 个操作，其中第六阶段新增 10 个。
 
 ## 调用规则
 
@@ -184,3 +184,25 @@ data: {"request_id":"c","category":"protocol","message":"模型响应不完整�
 开流前按 HTTP 返回 JSON。应用 401 可续签一次，跨用户或已回收 404，参数 422，本地或上游限流 429。上游 401/403 转 502 credentials，余额不足 503 balance，服务异常 503 upstream，连接失败 503 network，超时 504 timeout，未配置 503。失败不会自动重调模型。校验拒绝的请求不会记作调用。
 
 统计参数 start、end 为包含两端的 UTC 日期，action、status 与 model 为精确筛选，模型匹配请求名或实际名，page 从 1 开始，size 默认 10，最大 50。count 包含全部匹配请求，successes 只计 completed，成功率为二者比值，停止、截断、失败及进行中均在分母中。tokens 仅汇总非空 total_tokens，unknown 为未知次数，avg_ms 仅统计有耗时的记录。rows 按时间倒序，字段见数据库文档。无费用估算。
+
+## 0.6.0 本地知识库
+
+所有接口要求当前登录身份，管理员也只访问自己的文献。批量请求含未授权 ID 时整批拒绝。搜索正文只放在 POST 请求体。
+
+|方法和路径|作用|
+|---|---|
+|GET /retrieval/status|返回本地模型、向量可用性、模式和本人可见文献|
+|POST /indexes/batch、POST /indexes/status|提交或批量查询，传 ids 数组，1 至 50 篇，提交时可设 rebuild|
+|POST /papers/{id}/index|提交单篇，查询参数 rebuild=true 强制重建|
+|GET、DELETE /papers/{id}/index|查询状态或移除索引|
+|GET /index-jobs/{id}、POST /index-jobs/{id}/cancel|查看或停止本人任务|
+|POST /retrieval/search|返回 items、mode、indexed、total、elapsed_ms、notice|
+|GET /papers/{id}/evidence/{chunk_id}|按当前活动版本复核证据，失效返回 404，需重新检索|
+
+```json
+{"query":"降水对地铁客流有何影响","scope":{"ids":[12,17]},"mode":"hybrid","top_k":5}
+```
+
+scope 省略或 {} 表示全部，ids 最多 200 项，空数组表示零篇。folder 为文件夹 ID，与 ids 互斥。query 为 1 至 500 个字符，top_k 为 1 至 10，mode 可选 bm25、vector、hybrid。向量模式不可用时返回 409 或 503，界面可显式切换关键词模式。
+
+第七阶段可直接调用 app.rag.search 的 await retrieve(user_id, Scope(ids=[12]), query, top_k=5, mode="hybrid")。user_id 必须来自当前认证上下文。Results.items 中 Evidence 含 paper_id、title、chunk_id、version、page、section、text、boxes、channels 和 citation。引用编号只在当前结果有效，长期链接使用 /reader/{paper_id}?evidence={chunk_id}。取证时调用 await locate(db, user_id, paper_id, chunk_id)，授权失败或失效时不显示旧摘录。

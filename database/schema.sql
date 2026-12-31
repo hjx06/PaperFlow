@@ -203,3 +203,58 @@ CREATE INDEX ix_ai_state_time ON ai_call_logs (status, started_at);
 CREATE INDEX ix_ai_time ON ai_call_logs (started_at);
 
 UPDATE alembic_version SET version_num='0005' WHERE alembic_version.version_num = '0004';
+
+-- Running upgrade 0005 -> 0006
+
+CREATE TABLE index_jobs (
+    id INTEGER NOT NULL AUTO_INCREMENT,
+    user_id INTEGER NOT NULL,
+    paper_id INTEGER NOT NULL,
+    sha VARCHAR(64) NOT NULL,
+    strategy VARCHAR(96) NOT NULL,
+    model VARCHAR(128) NOT NULL,
+    dimension INTEGER NOT NULL,
+    metric VARCHAR(16) NOT NULL,
+    status VARCHAR(24) NOT NULL,
+    active BOOL NOT NULL,
+    cleanup BOOL NOT NULL,
+    done INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    skipped INTEGER NOT NULL,
+    chunks INTEGER NOT NULL,
+    error VARCHAR(160),
+    started_at DATETIME,
+    ended_at DATETIME,
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (id),
+    FOREIGN KEY(user_id, paper_id) REFERENCES papers (user_id, id) ON DELETE CASCADE,
+    UNIQUE (user_id, paper_id, id)
+)CHARSET=utf8mb4;
+
+CREATE INDEX ix_jobs_active ON index_jobs (user_id, active, paper_id);
+
+CREATE INDEX ix_jobs_state ON index_jobs (status, id);
+
+CREATE TABLE paper_chunks (
+    id VARCHAR(32) NOT NULL,
+    user_id INTEGER NOT NULL,
+    paper_id INTEGER NOT NULL,
+    version INTEGER NOT NULL,
+    page INTEGER NOT NULL,
+    ordinal INTEGER NOT NULL,
+    section VARCHAR(255),
+    text TEXT NOT NULL,
+    normalized TEXT NOT NULL,
+    mapping JSON NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (id),
+    FOREIGN KEY(user_id, paper_id, version) REFERENCES index_jobs (user_id, paper_id, id) ON DELETE CASCADE
+)CHARSET=utf8mb4;
+
+CREATE INDEX ix_chunks_job ON paper_chunks (version);
+
+CREATE INDEX ix_chunks_version ON paper_chunks (user_id, paper_id, version, page, ordinal);
+
+UPDATE alembic_version SET version_num='0006' WHERE alembic_version.version_num = '0005';

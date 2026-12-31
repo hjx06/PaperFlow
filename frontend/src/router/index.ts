@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import {
   LayoutDashboard,
   Library,
+  Search,
   MessagesSquare,
   Columns3,
   NotebookPen,
@@ -22,6 +23,7 @@ import Placeholder from "@/views/Placeholder.vue";
 export const pages = [
   ["dashboard", "科研工作台", LayoutDashboard],
   ["library", "文献库", Library],
+  ["retrieval", "全文检索", Search],
   ["chat", "智能问答", MessagesSquare],
   ["comparison", "文献对比", Columns3],
   ["notes", "科研笔记", NotebookPen],
@@ -39,6 +41,7 @@ export const pages = [
 
 import type { Component } from "vue";
 const views: Record<string, () => Promise<{ default: Component }>> = {
+  retrieval: () => import("@/views/RetrievalPage.vue"),
   library: () => import("@/views/LibraryPage.vue"),
   favorites: () => import("@/views/LibraryPage.vue"),
   trash: () => import("@/views/LibraryPage.vue"),
@@ -98,7 +101,7 @@ const router = createRouter({
       meta: { private: true },
       children: [
         ...pages
-          .slice(0, 12)
+          .slice(0, 13)
           .filter(([path]) => path !== "reader/:id")
           .map(([path, title, icon]) => ({
             path,

@@ -352,3 +352,34 @@ body:has(dialog[open]) {
     font-size: 23px;
   }
 }
+
+.indexLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 7px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.indexLine .available {
+  color: var(--amber);
+  font-weight: 600;
+}
+.indexLine button {
+  color: var(--accent);
+}
+.indexLine button:hover {
+  text-decoration: underline;
+}
+.indexLine progress {
+  accent-color: var(--amber);
+  width: 80px;
+  height: 6px;
+}
+.selection .indexFilter {
+  font-size: 13px;
+  width: auto;
+  max-width: 150px;
+  padding: 4px 8px;
+}

@@ -71,6 +71,13 @@ async def listing(db: AsyncSession, uid: int, params: QueryParams) -> Listing:
         Paper.user_id == uid,
         Paper.deleted_at.is_not(None) if p.trash else Paper.deleted_at.is_(None),
     )
+    if p.indexed is not None:
+        from app.models.retrieval import Job
+
+        indexed = Paper.id.in_(
+            select(Job.paper_id).where(Job.user_id == uid, Job.active)
+        )
+        query = query.where(indexed if p.indexed else ~indexed)
     if p.q:
         query = query.where(
             or_(
