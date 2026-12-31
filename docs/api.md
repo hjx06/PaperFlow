@@ -1,5 +1,9 @@
 # PaperFlow API 0.10.0
 
+## 专项增量
+
+/dashboard 的综述项与 /syntheses 摘要增加 question（当前保存稿前 42 字符）、revision 和稳定 id，沿用所属用户权限。个人与管理 /ai/calls 和 .csv 增加可选 error 精确匹配，长度最多 32。无新路由与表。
+
 ## 0.11.0 增量 · /api/v1
 
 - GET /dashboard 使用当前身份，返回 index、totals、recent。GET /papers?stage=keyword 复用同一查询，支持 none、busy、keyword、ready、failed、retry，原 indexed 参数保留。

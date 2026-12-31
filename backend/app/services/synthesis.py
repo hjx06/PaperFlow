@@ -21,6 +21,11 @@ from app.services.review_plan import evidence_map, instructions, plan
 
 
 def risk(text: str) -> str:
+    for clause in re.split(r"[。；！？!?，,;\n]", text):
+        if re.search(r"分母.{0,10}(?:相同|不同|一致|相等|相异)", clause) and not re.search(
+            r"不能|不可|无法|是否|未必|不一定|尚不|未说明|缺乏|未证实|未给出", clause
+        ):
+            return "请核对样本集合和统计单位，评价事件不同不能证明分母不同"
     if re.search(
         r"含(?:有)?答案(?:的)?段落(?:数|占|比例)|段落中包含答案的比例|(?:检索)?段落所占百分比|以段落数为分母|段落总数|评价对象是段落|段落而非问题|比例.*?含答案段落",
         text,
@@ -156,10 +161,20 @@ def select_material(data: dict, b: Send) -> tuple[str, list[int]]:
     if (
         data.get("output")
         and data["target"] * (1.3 if data["language"] == "English" else 0.8)
-        + 70 * len(data["outline"])
+        + 96 * len(data["outline"])
+        + 48
         > data["output"]
     ):
         raise repo.conflict("预计输出超过模型上限，请缩短目标或仅重写一节")
+    # 在最终勾选之后推导章节范围，排除的编号不能进入计划。
+    for row in obj["outline"]:
+        if isinstance(row, dict):
+            refs = row["refs"] or list(numbers.values())
+            row["scope"] = (
+                "单篇发现"
+                if len({ids[n - 1] for n in refs}) == 1
+                else "分别归属，先核可比性"
+            )
     obj["paper_groups"] = [
         [i + 1 for i, p in enumerate(ids) if p == pid] for pid in dict.fromkeys(ids)
     ]
@@ -172,6 +187,17 @@ def select_material(data: dict, b: Send) -> tuple[str, list[int]]:
         for i, s in enumerate(selected, 1)
     ]
     obj["evidence_map"] = evidence_map(obj["sources"], obj["paper_groups"])
+    # 放在长材料之后，避免模型漏填逐段类型。示例不含原文或个人资料。
+    obj["output_contract"] = {
+        "schema_version": 1,
+        "sections": [
+            {
+                "index": 1,
+                "paragraphs": [{"kind": "作者陈述", "text": "正文示例", "refs": [1]}],
+                "gaps": [],
+            }
+        ],
+    }
     return json.dumps(obj, ensure_ascii=False), ids
 
 
@@ -323,7 +349,16 @@ async def publish(
                 x
                 for x in reversed(loc)
                 if x
-                in ("refs", "text", "kind", "index", "gaps", "paragraphs", "sections")
+                in (
+                    "schema_version",
+                    "refs",
+                    "text",
+                    "kind",
+                    "index",
+                    "gaps",
+                    "paragraphs",
+                    "sections",
+                )
             ),
             "结构",
         )
@@ -336,7 +371,8 @@ async def publish(
             "too_long": "引用或段落数量超限",
         }.get(code, "字段类型或取值无效")
         raise ModelError(
-            "structure", f"{where} {field} {reason}，请核对后重写相应章节 · {rid}"
+            "structure",
+            f"{where} {field} {reason}，原稿已保留，请重新预览 · {rid}".lstrip(),
         ) from None
     except ValueError as exc:
         if re.sub(r"^第[0-9]+节 ", "", str(exc)) in (

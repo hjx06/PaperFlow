@@ -78,23 +78,25 @@ watch(
             <strong class="paperTitle">{{ r.title }}</strong>
             <p>上次读到第 {{ r.page }} 页 / 共 {{ r.pages }} 页</p>
           </RouterLink>
+          <div class="imports11">
+            <div v-if="data.total" class="row justify-between mb-4">
+              <h2>最近导入</h2>
+              <RouterLink class="link" to="/library">全部文献 →</RouterLink>
+            </div>
+            <PaperList
+              v-if="data.total"
+              :items="data.recent"
+              @open="$router.push({ path: '/library', query: { paper: $event.id } })"
+            >
+              <template #after="{ paper }">
+                <RouterLink class="link" :to="'/reader/' + paper.id">阅读</RouterLink>
+              </template>
+            </PaperList>
+          </div>
         </section>
         <Desk11 v-if="auth.user" :key="lib.revision" />
       </div>
-      <div v-if="data.total" class="row justify-between mb-4">
-        <h2>最近导入</h2>
-        <RouterLink class="link" to="/library">全部文献 →</RouterLink>
-      </div>
-      <PaperList
-        v-if="data.total"
-        :items="data.recent"
-        @open="$router.push({ path: '/library', query: { paper: $event.id } })"
-      >
-        <template #after="{ paper }">
-          <RouterLink class="link" :to="'/reader/' + paper.id">阅读</RouterLink>
-        </template>
-      </PaperList>
-      <div v-else class="blank">
+      <div v-if="!data.total" class="blank">
         <h2>还没有导入文献</h2>
         <p>导入 PDF 后，最近的五篇文献会出现在这里。</p>
       </div>
@@ -103,6 +105,13 @@ watch(
   </section>
 </template>
 <style scoped>
+.imports11 {
+  margin-top: 32px;
+  min-width: 0;
+}
+.workdesk11 > section {
+  min-width: 0;
+}
 .workdesk11 {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

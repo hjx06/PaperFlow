@@ -40,6 +40,7 @@ class Availability(BaseModel):
 
 
 class Filters(Input):
+    error: str | None = Field(None, max_length=32)
     request_id: str | None = Field(None, max_length=32)
     start: date | None = None
     end: date | None = None

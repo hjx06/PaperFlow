@@ -128,6 +128,8 @@ def criteria(f: Filters, uid: int | None) -> list:
         clauses.append(Call.status == f.status)
     if f.model:
         clauses.append(or_(Call.model == f.model, Call.requested_model == f.model))
+    if f.error:
+        clauses.append(Call.error == f.error)
     if f.request_id:
         clauses.append(Call.request_id == f.request_id)
     return clauses

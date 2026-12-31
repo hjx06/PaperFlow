@@ -8,7 +8,7 @@ from app.models.comparison import Member, Run
 from app.models.library import Paper
 from app.models.retrieval import Job
 from app.models.review import Review
-from app.models.writing import Draft, Note
+from app.models.writing import Draft, Note, Version
 from app.rag import jobs, vectors
 
 RECENT_LIMIT = 8
@@ -67,6 +67,21 @@ async def counts(db: AsyncSession, uid: int | None) -> dict:
     )
 
 
+def draft_hint():
+    """只提取当前保存版本的短问题，不把候选、笔记或正文读入列表。"""
+    return (
+        select(
+            func.left(
+                func.json_unquote(func.json_extract(Version.content, "$.question")), 42
+            )
+        )
+        .where(Version.draft_id == Draft.id, Version.revision == Draft.revision)
+        .correlate(Draft)
+        .scalar_subquery()
+        .label("question")
+    )
+
+
 async def overview(db: AsyncSession, uid: int) -> dict:
     recent = []
     totals = {}
@@ -98,11 +113,23 @@ async def overview(db: AsyncSession, uid: int) -> dict:
         totals[name] = await db.scalar(
             select(func.count()).select_from(stmt.subquery())
         )
-        for key, title, dt in await db.execute(
+        if model is Draft:
+            stmt = stmt.add_columns(draft_hint(), Draft.revision)
+        for key, title, dt, *extra in await db.execute(
             stmt.order_by(model.updated_at.desc(), model.id.desc()).limit(RECENT_LIMIT)
         ):
             recent.append(
-                {"kind": name, "title": title, "url": path + str(key), "time": dt}
+                {
+                    "kind": name,
+                    "title": title,
+                    "url": path + str(key),
+                    "time": dt,
+                    **(
+                        {"question": extra[0], "revision": extra[1], "id": key}
+                        if extra
+                        else {}
+                    ),
+                }
             )
     for key, pid, title, dt in await db.execute(
         select(Review.id, Paper.id, Paper.title, Review.updated_at)

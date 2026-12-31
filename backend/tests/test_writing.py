@@ -348,6 +348,10 @@ async def test_chapter_scope(
     assert seen[0]["mode"] == "单篇研读" and seen[0]["paper_groups"] == [[1]]
     assert seen[0]["outline"][0]["refs"] == [1] and "excluded-marker" not in str(seen)
     assert "中文" not in seen[0]["neighbors"].values()
+    from app.schemas.writing import Answer
+
+    contract = Answer.model_validate(seen[0]["output_contract"])
+    assert contract.sections[0].paragraphs[0].kind == "作者陈述"
     view = (await client.get(d + "?v=-1")).json()["data"]["doc"]
     assert view["sections"][0] == saved
     assert view["sections"][1]["paragraphs"][0]["text"] == "离线验证"
@@ -381,6 +385,9 @@ async def test_plan_and_language() -> None:
     )
     assert body_length("A well-known test.", "English") == 3
     assert body_length("范围 甲。", "中文") == 4
+    assert "样本集合" in risk("二者分母与事件均不同。")
+    assert "样本集合" in risk("分母相同但判定对象不同。")
+    assert not risk("无法判断分母是否一致。")
     assert risk("65.2% 到 41.5% 的转化率") and risk("证明仅靠阅读")
     rows = plan(
         {

@@ -117,10 +117,11 @@ const fields = {
         {{ doc.sections[i].title }} · 正文 {{ b.actual }} / 预算 {{ b.target }}
         {{ doc.language === "English" ? "词" : "字" }}
         <button
-          v-if="editable && b.actual > b.target * 1.15"
+          v-if="editable && Math.abs(b.actual - b.target) > b.target * 0.15"
           @click="emit('compress', doc.sections[i].id)"
         >
-          超出 {{ b.actual - b.target }} · 预览本节压缩
+          {{ b.actual > b.target ? "超出" : "还差" }} {{ Math.abs(b.actual - b.target) }} ·
+          预览本节改写
         </button>
       </div>
       <small>题录存在和原文可定位不代表支持结论。逐条核对陈述与数值的可比性。</small>

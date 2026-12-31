@@ -105,9 +105,14 @@ def content(data: dict) -> tuple:
             if p.get("kind") != "待考证"
         )
         target = doc.get("target")
-        if target and abs(size - target) > target * 0.15:
+        if target:
             unit = "词" if doc.get("language") == "English" else "字"
-            review[f"正文 {size} {unit}，目标 {target} {unit}，请核对篇幅"] = ["全文"]
+            basis = "按单词计数" if unit == "词" else "按非空白字符计数"
+            difference = size - target
+            reason = "，请核对篇幅" if abs(difference) > target * 0.15 else ""
+            review[
+                f"正文 {size} {unit}，目标 {target} {unit}（{difference:+d}）{reason}。{basis}，不含标题、引用标识和待考证问题。"
+            ] = ["全文"]
 
         for i, sec in enumerate(doc["sections"], 1):
             lines.append((2, sec["title"]))

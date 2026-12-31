@@ -1,4 +1,4 @@
-import type { Doc, Source, Sources, Para } from "../../api/writing";
+import type { Doc, Source, Sources, Para, Section } from "../../api/writing";
 export function lengthOf(t: string, language: string) {
   return language === "English"
     ? (t.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g) || []).length
@@ -88,6 +88,15 @@ export function inspect(doc: Doc, src: Sources) {
       const t = p.text.trim(),
         norm = t.replace(/\s/g, "");
       const add = (a: string, b: string) => warn(a, b, p, j);
+      if (
+        p.kind !== "待考证" &&
+        t.split(/[。；！？!?，,;\n]/).some(
+          (clause) =>
+            /分母.{0,10}(?:相同|不同|一致|相等|相异)/.test(clause) &&
+            !/不能|不可|无法|是否|未必|不一定|尚不|未说明|缺乏|未证实|未给出/.test(clause),
+        )
+      )
+        add("分母关系缺少核对", "核对样本集合和统计单位，评价事件不同不能证明分母不同。");
       const evidence = p.refs
         .map((k) => src[k]?.text || "")
         .join(" ")
@@ -234,4 +243,48 @@ export function budgets(doc: Doc, notes: { id: number; refs: string[] }[]) {
         .reduce((n, p) => n + lengthOf(p.text, doc.language), 0),
     };
   });
+}
+
+// 每份摘录单独抽取原句。相邻页或同标题不能代填当前实验条件。
+export function auditRows(keys: string[], src: Sources) {
+  return keys.map((key) => {
+    const source = src[key];
+    if (!source) return { key, source, fields: {} };
+    const text = source.text
+      .normalize("NFKC")
+      .replace(/([a-z])-\s*\n([a-z])/g, "$1$2")
+      .replace(/\s+/g, " ");
+    const lines = text.split(/(?<=[.!?。])\s+(?=[A-Z])|(?<=。)/u);
+    const match = (re: RegExp) => lines.find((s) => re.test(s)) || "未知";
+    const values = text.match(/\d+(?:\.\d+)?\s*(?:%|ms\b|秒|倍|个百分点|GB\b|KiB\b|MB\b)/gi);
+    return {
+      key,
+      source,
+      fields: {
+        表号: text.match(/(?:Table|表)\s*[A-Z]?\d+[a-z]?/i)?.[0] || "未知",
+        定义与分母: match(/fraction of|proportion of|divided by|defined as|分母|定义为/i),
+        数据集与划分: match(
+          /dataset|test set|training set|development set|benchmark|数据集|训练集|验证集|测试集/i,
+        ),
+        指标及计算单位: match(/accuracy|exact match|precision|recall|F1|命中率|准确率|匹配率/i),
+        候选数量: match(/top[- ]?(?:\d+|k)\b|\d+\s+(?:retrieved )?passages|前\s*\d+\s*(?:段|个)/i),
+        模型配置: match(/trained (?:on|with)|batch size|configuration|训练配置|学习率/i),
+        基线: match(/baseline|compared (?:to|with)|versus|基线|相比/i),
+        原值与单位: values?.join("、") || "未知",
+      },
+    };
+  });
+}
+export function revisionDelta(old: Section | undefined, current: Section, lang: string) {
+  const size = (s?: Section) =>
+    s?.paragraphs.reduce((n, p) => n + (p.kind === "待考证" ? 0 : lengthOf(p.text, lang)), 0) || 0;
+  const keys = (s?: Section) => new Set(s?.paragraphs.flatMap((p) => p.refs));
+  const a = keys(old),
+    b = keys(current);
+  return {
+    from: size(old),
+    to: size(current),
+    added: [...b].filter((k) => !a.has(k)),
+    removed: [...a].filter((k) => !b.has(k)),
+  };
 }

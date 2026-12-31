@@ -133,3 +133,38 @@ test("同页分组、跨表和定义冲突", () => {
   s.paragraphs[0].text = "仍按问题计，不能把组合训练条件套给 41.5%";
   assert.doesNotMatch(issues(), /跨表|统计对象需要核对/);
 });
+
+import { auditRows, revisionDelta } from "../src/components/writing/evidence.ts";
+test("同标题异文、跨页表头和失效来源保持独立", () => {
+  const [a, b, c] = auditRows(["x", "y", "z"], {
+    x: {
+      title: "同名",
+      paper_id: 1,
+      page: 1,
+      text: "Table 1. Top-5 accuracy is the fraction of questions.",
+    },
+    y: { title: "同名", paper_id: 2, page: 2, text: "Exact match 41.5%" },
+  });
+  assert.match(a.fields["定义与分母"], /questions/);
+  assert.equal(b.fields["表号"], "未知");
+  assert.equal(b.fields["原值与单位"], "41.5%");
+  assert.equal(c.source, undefined);
+});
+test("版本差异仅计算正文与独立引用", () => {
+  const old = { paragraphs: [paragraph("方 法", ["a", "b"])] },
+    now = { paragraphs: [paragraph("新方法", ["b", "c"])] };
+  assert.deepEqual(revisionDelta(old, now, "中文"), {
+    from: 2,
+    to: 3,
+    added: ["c"],
+    removed: ["a"],
+  });
+});
+test("分母一致与不同的断言都需核对，保留不确定措辞", () => {
+  const s = section("实验");
+  s.paragraphs = ["二者分母与事件均不同。", "分母相同但判定对象不同。", "无法判断分母是否一致。"].map(
+    (t) => paragraph(t, ["a"]),
+  );
+  const issues = inspect({ sections: [s], refs: ["a"] }, { a: { paper_id: 3 } });
+  assert.deepEqual(issues.filter((x) => x.reason === "分母关系缺少核对").map((x) => x.label), ["1.1", "1.2"]);
+});

@@ -405,3 +405,57 @@
   font-size: 13px;
   color: var(--muted);
 }
+
+.writing10 header:not(.expanded10) :is(.secondary10, .export10) {
+  display: none;
+}
+.writing10 .setupSP,
+.numericSP {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 6px 0;
+}
+.writing10 .numericSP dl {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr);
+  gap: 9px;
+  line-height: 1.7;
+  color: var(--text);
+}
+.numericSP dd,
+.numericSP small {
+  overflow-wrap: anywhere;
+  margin: 0;
+  display: block;
+}
+.writing10 .para10 textarea {
+  scroll-margin-block: 15dvh;
+}
+.writing10 .choice10 small {
+  display: block;
+  line-height: 1.6;
+}
+.writing10 .audit10 {
+  position: fixed;
+  inset: 8vh 1vw auto auto;
+  width: min(510px, 98vw);
+  max-height: 85dvh;
+  z-index: 42;
+  border: 1px solid var(--line);
+}
+@media (min-width: 771px) {
+  .writing10 .manuscript10:not(.focus10) {
+    grid-template-columns: clamp(190px, 19vw, 260px) minmax(0, 1fr);
+  }
+}
+@media (max-width: 770px) {
+  .writing10 .leaf10 textarea.headline10 {
+    font-size: 19px;
+  }
+  .writing10 .manuscript10 .leaf10 article {
+    padding-top: 4px;
+  }
+  .writing10 .leaf10 input.chapter10 {
+    font-size: 17px;
+  }
+}

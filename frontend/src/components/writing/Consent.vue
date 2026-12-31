@@ -14,12 +14,13 @@ const picked = computed(() => props.offer.items.filter((s) => checked.value.incl
 const full = computed(() => picked.value.length === props.offer.items.length);
 const scope = computed(() => papers.filter((id) => count(id) > 0));
 const per = computed(() => Math.floor(props.offer.budget / Math.max(1, scope.value.length)));
-const large = computed(
+const estimate = computed(
   () =>
     props.offer.target * (props.doc.language === "English" ? 1.3 : 0.8) +
-      props.offer.outline.length * 70 >
-    props.offer.output,
+    props.offer.outline.length * 96 +
+    48,
 );
+const large = computed(() => estimate.value > props.offer.output);
 function assignment(keys: string[]) {
   return (
     picked.value.flatMap((s, i) => (keys.includes(s.key) ? [i + 1] : [])).join("、") || "未指定"
@@ -62,6 +63,10 @@ const total = computed(
       {{
         Object.values(offer.neighbors).filter(Boolean).join(" / ") || "无"
       }}　只发送本节任务与所选原文，前文默认不发送。
+    </p>
+    <p>
+      勾选文字 {{ total }} / {{ offer.budget }} 字符 · 预计输出约 {{ Math.ceil(estimate) }} /
+      {{ offer.output }} Token，含结构和引用预留，非账单。
     </p>
     <p v-if="large" role="alert">预计输出过长，请缩短目标或分节改写。</p>
     <p v-if="!offer.section && scope.length !== papers.length" role="alert">

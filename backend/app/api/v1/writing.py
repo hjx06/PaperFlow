@@ -11,6 +11,7 @@ from app.models.reader import Annotation
 from app.models.writing import Draft, Note, Source, Topic, Version
 from app.repositories import comparison
 from app.repositories import writing as repo
+from app.repositories.desk import draft_hint
 from app.repositories.library import lock_owner
 from app.schemas.system import Result
 from app.schemas.writing import Capture, Manuscript, Personal, Prepare, Send, TopicName
@@ -252,9 +253,21 @@ async def drafts(
     return ok(
         request,
         [
-            {"id": d.id, "title": d.title, "updated": d.updated_at}
-            for d in await db.scalars(
-                select(Draft)
+            {
+                "id": d.id,
+                "title": d.title,
+                "updated": d.updated_at,
+                "question": d.question,
+                "revision": d.revision,
+            }
+            for d in await db.execute(
+                select(
+                    Draft.id,
+                    Draft.title,
+                    Draft.updated_at,
+                    Draft.revision,
+                    draft_hint(),
+                )
                 .where(Draft.user_id == user.id)
                 .order_by(Draft.updated_at.desc(), Draft.id.desc())
                 .offset((page - 1) * 15)

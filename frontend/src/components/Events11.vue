@@ -20,6 +20,8 @@ const data = ref<{
     created_at: string;
   }[];
 }>();
+const applied = ref<Record<string, string>>({}),
+  stamp = ref("");
 const refresh = ref(0);
 function go(n: number) {
   const dest = { query: { tab: "events", ...apiParams(form), page: String(n) } };
@@ -42,7 +44,13 @@ watch(
         params: { ...apiParams(form), page: page.value },
         signal: ctrl.signal,
       });
-      if (!ctrl.signal.aborted) data.value = r;
+      if (!ctrl.signal.aborted) {
+        data.value = r;
+        applied.value = apiParams(
+          Object.fromEntries(Object.keys(form).map((k) => [k, String(route.query[k] || "")])),
+        );
+        stamp.value = new Date().toISOString().slice(0, 19).replace("T", " ");
+      }
     } catch (e) {
       if (!ctrl.signal.aborted) error.value = (e as Error).message;
     }
@@ -68,6 +76,16 @@ watch(
       </select>
       <button class="primary">查询</button>
     </form>
+    <small v-if="data">
+      UTC {{ stamp }} 更新 · {{ applied.start || "最早" }} 至 {{ applied.end || "最近" }} ·
+      {{
+        applied.action === "enable" ? "启用" : applied.action === "disable" ? "禁用" : "全部操作"
+      }}
+      ·
+      {{
+        applied.result === "success" ? "成功" : applied.result === "denied" ? "拒绝" : "全部结果"
+      }}
+    </small>
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-else-if="data">
       <p v-if="!data.rows.length">该范围没有操作记录</p>

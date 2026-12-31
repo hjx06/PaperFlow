@@ -16,7 +16,7 @@ import { postStream } from "@/api/http";
 import { readStream } from "@/api/ai";
 import type { Results } from "@/api/retrieval";
 import { section, paragraph, order, changed, moveBy, risk } from "@/components/writing/structure";
-import { groupPages, budgets } from "@/components/writing/evidence";
+import { auditRows, revisionDelta, groupPages, budgets } from "@/components/writing/evidence";
 const siblings = ref<string[]>([]);
 import Evidence from "@/components/writing/Evidence.vue";
 import { lengthOf } from "@/components/writing/evidence";
@@ -32,7 +32,9 @@ const doc = ref<Doc>(),
   src = ref<Sources>({}),
   ns = ref<Note[]>([]),
   historyList = ref<Edition["versions"]>([]),
-  recent = ref<{ id: number; title: string; updated: string }[]>([]),
+  recent = ref<
+    { id: number; title: string; updated: string; question?: string; revision: number }[]
+  >([]),
   page = ref(1);
 const id = ref(0),
   rev = ref(0),
@@ -69,7 +71,27 @@ function undoChange() {
     });
   }
 }
+function rememberCaret(event: Event) {
+  const el = event.target as HTMLTextAreaElement;
+  if (!id.value || past.value || !el.closest(".para10")) return;
+  sessionStorage.setItem(
+    "pf-review-caret-" + id.value,
+    JSON.stringify([el.closest(".para10")?.id, el.selectionStart, el.selectionEnd]),
+  );
+}
+function resume() {
+  const raw = sessionStorage.getItem("pf-review-caret-" + id.value);
+  if (!raw || past.value || preview.value) return;
+  const [key, a, b] = JSON.parse(raw);
+  const el = document.getElementById(key)?.querySelector("textarea");
+  if (el) {
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(a, b);
+    el.scrollIntoView({ block: "center" });
+  }
+}
 function goChapter(key: string) {
+  rail.value = false;
   document.getElementById("chapter-" + key)?.scrollIntoView({ block: "start" });
 }
 const focused = ref(false);
@@ -306,6 +328,7 @@ async function cancel() {
   await api(path.value + "/prepare?ticket=" + t, "DELETE");
 }
 async function generate(keys: string[], personal: number[], previous: string[]) {
+  if (stream.value || !offer.value) return;
   const c = new AbortController();
   stream.value = c;
   try {
@@ -325,6 +348,7 @@ async function generate(keys: string[], personal: number[], previous: string[]) 
     const v = Math.min(...current.versions.map((v) => v.id));
     if (v >= 0) throw Error("未生成候选稿，请核对材料");
     await load(id.value, v);
+    before.value = current.doc;
   } catch (e) {
     if (!closed) error.value = c.signal.aborted ? "已停止，工作稿未改变" : (e as Error).message;
   } finally {
@@ -455,6 +479,7 @@ void run(async () => {
     const key = Number(route.query.id),
       pos = history.state?.writing;
     await load(key, pos?.id === key ? pos.v : 0);
+    if (!pos) requestAnimationFrame(resume);
     if (pos?.id === key) {
       preview.value = !!pos.preview;
       focused.value = !!pos.focused;
@@ -492,7 +517,7 @@ void run(async () => {
         >
           {{ rail ? "收起资料" : "资料" }}
         </button>
-        <button class="mobile10" @click="moreTools = !moreTools">
+        <button class="moreSP" @click="moreTools = !moreTools">
           {{ moreTools ? "收起" : "更多" }}
         </button>
         <button class="secondary10" @click="togglePanel('matrix')">按主题整理</button>
@@ -509,6 +534,10 @@ void run(async () => {
       <button v-if="doc && !offer && !stream" class="secondary10" @click="run(start)">
         新建综述
       </button>
+      <small v-if="doc && countText && Math.abs(countText - doc.target) > doc.target * 0.15">
+        {{ countText > doc.target ? "超出" : "还差" }} {{ Math.abs(countText - doc.target) }} ·
+        按节调整
+      </small>
       <small role="status">{{ busy || status }}</small>
       <button v-if="stream" @click="stream.abort()">停止生成</button>
       <template v-if="doc && !offer && !busy">
@@ -524,7 +553,12 @@ void run(async () => {
     </header>
     <p v-if="error" role="alert">
       {{ error }}
-      <button v-if="id" @click="run(() => load(id))">重新载入</button>
+      <button
+        v-if="id"
+        @click="(!dirty || confirm('重新载入将放弃本地修改，是否继续？')) && run(() => load(id))"
+      >
+        重新载入
+      </button>
     </p>
     <Evidence
       v-if="panel && doc"
@@ -637,7 +671,10 @@ void run(async () => {
           @click="(!dirty || confirm('放弃未保存内容？')) && run(() => load(d.id))"
         >
           {{ d.title }}
-          <small>{{ d.updated.slice(0, 10) }}</small>
+          <small>
+            {{ d.question || "未填问题" }} · {{ d.updated.slice(0, 16).replace("T", " ") }} UTC ·
+            v{{ d.revision }} #{{ d.id }}
+          </small>
         </button>
         <button v-if="page > 1" @click="run(() => recentPage(page - 1))">上一页</button>
         <button v-if="recent.length === 15" @click="run(() => recentPage(page + 1))">下一页</button>
@@ -667,32 +704,35 @@ void run(async () => {
             maxlength="150"
             aria-label="综述标题"
           />
-          <textarea
-            v-model="doc.question"
-            rows="2"
-            maxlength="500"
-            aria-label="研究问题"
-            placeholder="研究问题和写作重点"
-          />
-          <div class="tools10">
-            <select v-model="doc.strategy" aria-label="组织思路">
-              <option>比较不同方法</option>
-              <option>解释一种现象</option>
-              <option>分析争议与适用条件</option>
-            </select>
-            <select v-model="doc.language" aria-label="语言">
-              <option>中文</option>
-              <option>English</option>
-            </select>
-            <label>
-              目标字数
-              <input v-model.number="doc.target" type="number" min="200" max="3000" />
-            </label>
-            <label>
-              <input v-model="doc.multi" type="checkbox" />
-              多篇综合
-            </label>
-          </div>
+          <details class="setupSP">
+            <summary>研究问题与写作设置</summary>
+            <textarea
+              v-model="doc.question"
+              rows="2"
+              maxlength="500"
+              aria-label="研究问题"
+              placeholder="研究问题和写作重点"
+            />
+            <div class="tools10">
+              <select v-model="doc.strategy" aria-label="组织思路">
+                <option>比较不同方法</option>
+                <option>解释一种现象</option>
+                <option>分析争议与适用条件</option>
+              </select>
+              <select v-model="doc.language" aria-label="语言">
+                <option>中文</option>
+                <option>English</option>
+              </select>
+              <label>
+                目标字数
+                <input v-model.number="doc.target" type="number" min="200" max="3000" />
+              </label>
+              <label>
+                <input v-model="doc.multi" type="checkbox" />
+                多篇综合
+              </label>
+            </div>
+          </details>
         </template>
         <h1 v-else>{{ doc.title }}</h1>
         <article v-for="(s, i) in doc.sections" :id="'chapter-' + s.id" :key="s.id" tabindex="-1">
@@ -702,51 +742,71 @@ void run(async () => {
           <small v-if="i && s.title === doc.sections[i - 1].title">相邻章节同名，可考虑合并</small>
           <template v-if="!readOnly">
             <input v-model="s.title" class="chapter10" aria-label="章节标题" />
-            <div class="tools10">
-              <input
-                v-model="s.task"
-                aria-label="这一节回答什么"
-                maxlength="240"
-                placeholder="这一节回答什么"
-                style="flex-basis: 60%"
-              />
-              <label>
-                本节目标
+            <details class="setupSP">
+              <summary>章节目标、顺序与改写</summary>
+              <div class="tools10">
                 <input
-                  aria-label="本节目标"
-                  type="number"
-                  :value="s.target || ''"
-                  min="0"
-                  max="3000"
-                  placeholder="自动"
-                  @input="s.target = Number(($event.target as HTMLInputElement).value)"
+                  v-model="s.task"
+                  aria-label="这一节回答什么"
+                  maxlength="240"
+                  placeholder="这一节回答什么"
+                  style="flex-basis: 60%"
                 />
-              </label>
-            </div>
-            <div class="tools10">
-              <button @click="moveBy(doc.sections, i, -1)">上移章节</button>
-              <button @click="moveBy(doc.sections, i, 1)">下移章节</button>
-              <button
-                :disabled="doc.sections.length === 1"
-                @click="confirm('删除本章及段落？') && doc.sections.splice(i, 1)"
-              >
-                删除章节
-              </button>
-              <button @click="run(() => prepare(s.id))">重写本节</button>
-            </div>
-            <details v-if="ns.length">
-              <summary>分配笔记 · {{ s.notes.length }}</summary>
-              <div v-for="n in ns" :key="n.id">
                 <label>
-                  <input v-model="s.notes" type="checkbox" :value="n.id" />
-                  {{ n.title }}
+                  本节目标
+                  <input
+                    aria-label="本节目标"
+                    type="number"
+                    :value="s.target || ''"
+                    min="0"
+                    max="3000"
+                    placeholder="自动"
+                    @input="s.target = Number(($event.target as HTMLInputElement).value)"
+                  />
                 </label>
-                <button @click="add(s, n)">插入段落</button>
               </div>
+              <div class="tools10">
+                <button @click="moveBy(doc.sections, i, -1)">上移章节</button>
+                <button @click="moveBy(doc.sections, i, 1)">下移章节</button>
+                <button
+                  :disabled="doc.sections.length === 1"
+                  @click="confirm('删除本章及段落？') && doc.sections.splice(i, 1)"
+                >
+                  删除章节
+                </button>
+                <button @click="run(() => prepare(s.id))">重写本节</button>
+              </div>
+              <details v-if="ns.length">
+                <summary>分配笔记 · {{ s.notes.length }}</summary>
+                <div v-for="n in ns" :key="n.id">
+                  <label>
+                    <input v-model="s.notes" type="checkbox" :value="n.id" />
+                    {{ n.title }}
+                  </label>
+                  <button @click="add(s, n)">插入段落</button>
+                </div>
+              </details>
             </details>
           </template>
           <h2 v-else>{{ s.title }}</h2>
           <blockquote v-if="before">
+            <div
+              v-for="diff in [
+                revisionDelta(
+                  before.sections.find((x) => x.id === s.id),
+                  s,
+                  doc.language,
+                ),
+              ]"
+              :key="diff.to"
+            >
+              正文 {{ diff.from }} → {{ diff.to }} {{ doc.language === "English" ? "词" : "字" }} ·
+              新增引用 {{ diff.added.length }} · 移除 {{ diff.removed.length }}
+              <div v-for="k in [...diff.added, ...diff.removed]" :key="k">
+                {{ diff.added.includes(k) ? "＋" : "−" }} {{ src[k]?.title || "失效" }} 第
+                {{ src[k]?.page || "?" }} 页 · {{ k.slice(-6) }}
+              </div>
+            </div>
             工作稿　{{
               before.sections
                 .find((t) => t.id === s.id)
@@ -767,6 +827,9 @@ void run(async () => {
               aria-label="段落正文"
               rows="4"
               maxlength="4000"
+              @blur="rememberCaret"
+              @keyup="rememberCaret"
+              @mouseup="rememberCaret"
               @input="editText(p, $event)"
               @compositionend="editText(p, $event)"
             />
@@ -774,6 +837,24 @@ void run(async () => {
             <details>
               <summary>核对 · {{ p.status }}</summary>
               {{ p.kind }} {{ risk(p.text) }}
+            </details>
+            <details v-if="/\d/.test(p.text)" class="numericSP">
+              <summary>核对数值 · {{ p.refs.length }} 条材料</summary>
+              <p>{{ p.kind }} · 以下为摘录线索，需对照表头、行与单位。跨页不自动拼接。</p>
+              <p v-if="!p.refs.length">缺少原文，请补充证据。</p>
+              <section v-for="row in auditRows(p.refs, src)" :key="row.key">
+                <button v-if="row.source" @click="run(() => show(row.key, p.id + row.key))">
+                  {{ row.source.title }} · 第 {{ row.source.page }} 页
+                </button>
+                <span v-else>来源失效</span>
+                <small>{{ row.key }}</small>
+                <dl>
+                  <template v-for="(v, label) in row.fields" :key="label">
+                    <dt>{{ label }}</dt>
+                    <dd>{{ v }}</dd>
+                  </template>
+                </dl>
+              </section>
             </details>
             <button
               v-for="{ k, keys } in groupPages(p.refs, src)"

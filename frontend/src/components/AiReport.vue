@@ -42,8 +42,29 @@ interface Report {
   avg_ms: Metric;
   rows: Call[];
 }
-const empty = () => ({ start: "", end: "", status: "", action: "", model: "", request_id: "" });
+const empty = () => ({
+  start: "",
+  end: "",
+  status: "",
+  action: "",
+  model: "",
+  request_id: "",
+  error: "",
+});
 const form = reactive(empty());
+const filters: Record<string, string> = {
+  start: "从",
+  end: "至",
+  action: "动作",
+  model: "模型",
+  status: "状态",
+  request_id: "编号",
+  error: "异常",
+};
+function drill(k: string, val = "") {
+  Object.assign(form, empty(), applied.value, { [k]: val });
+  void load();
+}
 const applied = ref<Record<string, string>>({});
 const base = (props.admin ? "/admin" : "") + "/ai/calls";
 const report = ref<Report>(),
@@ -197,6 +218,26 @@ type Action = keyof typeof actions;
       />
       <button class="secondary" :disabled="busy">{{ busy ? "查询中…" : "查询" }}</button>
     </form>
+    <div v-if="report" class="period">
+      已应用 · UTC
+      <button v-for="(v, k) in applied" :key="k" @click="drill(String(k))">
+        {{ filters[k] }}
+        {{
+          k === "status"
+            ? states[v as keyof typeof states]
+            : k === "action"
+              ? actions[v as Action]
+              : k === "error"
+                ? errors[v] || v
+                : v
+        }}
+        ×
+      </button>
+      <span v-if="!Object.keys(applied).length">全部时间</span>
+    </div>
+    <p v-if="report && JSON.stringify(apiParams(form)) !== JSON.stringify(applied)" role="status">
+      条件尚未查询，导出仍按上方已应用范围。
+    </p>
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-else-if="report">
       <p v-if="!report.count">暂无符合条件的调用记录。</p>
@@ -207,7 +248,8 @@ type Action = keyof typeof actions;
             <b>{{ report.count }}</b>
           </span>
           <span>
-            筛选内完成占比
+            {{ applied.status ? "仅该状态，非整体完成率" : "当前范围完成率" }} · 完成
+            {{ report.successes }} / 已结束 {{ report.finished }}
             <b>{{ report.percent === null ? "暂无数据" : report.percent + "%" }}</b>
           </span>
           <span>
@@ -228,14 +270,7 @@ type Action = keyof typeof actions;
           {{ time(report.refreshed) }} 更新 · 已结束 {{ report.finished }} 次
         </p>
         <div class="period">
-          <button
-            v-for="(label, k) in states"
-            :key="k"
-            @click="
-              form.status = k;
-              load();
-            "
-          >
+          <button v-for="(label, k) in states" :key="k" @click="drill('status', String(k))">
             {{ label }} {{ report.states[k] ?? 0 }}
           </button>
         </div>
@@ -245,52 +280,55 @@ type Action = keyof typeof actions;
           含中止和失败的已知用量
         </p>
         <div class="period">
-          <button
-            v-for="(n, k) in report.modules"
-            :key="k"
-            @click="
-              form.action = k;
-              load();
-            "
-          >
+          <button v-for="(n, k) in report.modules" :key="k" @click="drill('action', String(k))">
             {{ actions[k] }} {{ n }}
           </button>
         </div>
         <p>
           异常分类　
-          <span v-for="(n, k) in report.errors" :key="k">{{ errors[k] || k }} {{ n }}　</span>
+          <button
+            v-for="(n, k) in report.errors"
+            :key="k"
+            class="link"
+            @click="drill('error', String(k))"
+          >
+            {{ errors[k] || k }} {{ n }} ↗　
+          </button>
           {{ Object.keys(report.errors).length ? "" : "无" }}
         </p>
-        <div class="records" tabindex="0">
-          <table>
-            <caption>响应耗时 · 毫秒（窄屏横滑）</caption>
-            <thead>
-              <tr>
-                <th>阶段</th>
-                <th>样本</th>
-                <th>均值</th>
-                <th>不足 1 秒</th>
-                <th>1 至不足 10 秒</th>
-                <th>10 秒及以上</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="r in [
-                  ['首字', report.latency.nf, report.latency.first, ...report.latency.first_bins],
-                  ['全程', report.latency.ne, report.avg_ms, ...report.latency.elapsed_bins],
-                ]"
-                :key="String(r[0])"
-              >
-                <td v-for="(v, i) in r" :key="i">
-                  {{ typeof v === "number" ? Math.round(v) : (v ?? "—") }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <details open>
-          <summary>每日请求 · 最近 366 个有记录的日期</summary>
+        <details>
+          <summary>首字与总耗时分布</summary>
+          <div class="records" tabindex="0">
+            <table>
+              <caption>响应耗时 · 毫秒（窄屏横滑）</caption>
+              <thead>
+                <tr>
+                  <th>阶段</th>
+                  <th>样本</th>
+                  <th>均值</th>
+                  <th>不足 1 秒</th>
+                  <th>1 至不足 10 秒</th>
+                  <th>10 秒及以上</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="r in [
+                    ['首字', report.latency.nf, report.latency.first, ...report.latency.first_bins],
+                    ['全程', report.latency.ne, report.avg_ms, ...report.latency.elapsed_bins],
+                  ]"
+                  :key="String(r[0])"
+                >
+                  <td v-for="(v, i) in r" :key="i">
+                    {{ typeof v === "number" ? Math.round(v) : (v ?? "—") }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <details>
+          <summary>每日请求 · 最近 366 个有记录的日期，空白日期未列出</summary>
           <div class="records" style="max-height: 215px" tabindex="0">
             <table>
               <thead>

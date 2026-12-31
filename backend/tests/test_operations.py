@@ -37,6 +37,7 @@ async def test_accounting(client: AsyncClient, account: dict) -> None:
                     action="synthesis",
                     requested_model="=formula",
                     status=status,
+                    error="timeout" if status == "failed" else None,
                     total_tokens=total,
                     input_tokens=2 if i == 6 else None,
                     first_ms=0 if i == 0 else None,
@@ -47,6 +48,12 @@ async def test_accounting(client: AsyncClient, account: dict) -> None:
                     else datetime(2024, 3, 1, 0, 0, tzinfo=UTC).replace(tzinfo=None),
                 )
             )
+    view = (await client.get("ai/calls?error=timeout")).json()["data"]
+    assert view["count"] == 1 and view["unknown"] == 1 and view["percent"] == 0
+    assert "timeout" in (await client.get("ai/calls.csv?error=timeout")).text
+    assert (await client.get("ai/calls?status=running")).json()["data"][
+        "percent"
+    ] is None
     for n in [1, 5]:
         r = (
             await client.get("ai/calls?start=2024-02-29&end=2024-02-29&size=" + str(n))

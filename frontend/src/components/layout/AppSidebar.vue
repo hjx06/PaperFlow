@@ -19,6 +19,7 @@ const ui = useUi(),
       </button>
     </div>
     <button
+      v-if="$route.path !== '/dashboard'"
       class="fold importSide"
       aria-label="导入 PDF"
       @click="
