@@ -1,6 +1,6 @@
 # PaperFlow · 研析智库
 
-基于 RAG 的学术文献智能问答与对比分析系统。第九阶段 0.9.0 支持多文献对比、实验条件核对、分项溯源、单篇精读报告、可编辑导图、多轮文献问答、原文引用、本地全文建库、混合检索、证据回跳，并保留 DeepSeek 选段助手、调用统计、 PDF 阅读、文内检索、高亮与批注、进度恢复、个人文献库、用户认证、个人中心和管理后台。
+基于 RAG 的学术文献智能问答与对比分析系统。第十阶段 0.10.0 支持科研笔记、逐段引用综述、Word、Excel 和 Markdown 导出、多文献对比、实验条件核对、分项溯源、单篇精读报告、可编辑导图、多轮文献问答、原文引用、本地全文建库、混合检索、证据回跳，并保留 DeepSeek 选段助手、调用统计、 PDF 阅读、文内检索、高亮与批注、进度恢复、个人文献库、用户认证、个人中心和管理后台。
 
 ## 在本机启动
 
@@ -22,6 +22,14 @@ Set-Location 'E:\学习\web课设\PaperFlow'
 ```
 
 若脚本执行策略受限，可用 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-dev.ps1` 仅运行本次脚本。
+
+## 第十阶段使用
+
+从 0.9.0 更新需在 backend 虚拟环境使用 requirements.lock 安装依赖，确认目标库并备份后执行 python -m alembic upgrade head。原生导出使用 python-docx 1.2.0 和 openpyxl 3.1.5，服务端不依赖 Office。
+
+打开[科研笔记](http://localhost:5173/notes)，从已有批注转存或新建个人笔记。也可从 PDF 选区、文献问答、精读和文献对比保存来源。勾选笔记加入[综述助手](http://localhost:5173/reviews)，调整提纲、插入段落并核对原文。保存后可下载完整稿件。对比的实验数据可直接导出 Excel。删除专题保留未分类笔记，删除笔记不删除论文。来源失效会隐藏关联摘录和引用段落，请及时另存个人观点。
+
+写作、引用编号和导出均可离线操作。仅确认生成才外发预览中的材料，个人文字须单独勾选。生成成功后先查看候选稿，再决定采用。用量动作 synthesis。详见[第十阶段验收](docs/research-output-evaluation.md)。
 
 ## 第九阶段使用
 
@@ -95,7 +103,7 @@ JWT_SECRET 由初始化脚本生成。LLM_API_KEY 可留空。存储目录相对
 
 首次使用请通过 /register 创建普通用户，用户名以字母开头，3–32 位，密码需包含字母和数字且至少 8 位。可用用户名或邮箱登录。工作区右上角头像菜单可进入个人设置、切换主题或退出。系统状态位于 /settings?tab=system。上传头像时选择图片后再确认上传。修改密码会退出所有设备。
 
-本机已迁移到 0009。更新旧版环境时，先执行 setup.ps1 更新依赖，将 backend/.env 的 TOKEN_MINUTES 设为 20，确认目标库和备份，再在 backend 执行 Alembic 升级。后端沿用 PyMuPDF，前端需要更新依赖。
+本机已迁移到 0010。更新旧版环境时，先执行 setup.ps1 更新依赖，将 backend/.env 的 TOKEN_MINUTES 设为 20，确认目标库和备份，再在 backend 执行 Alembic 升级。后端沿用 PyMuPDF，前端需要更新依赖。
 
 ### 创建管理员
 
@@ -124,7 +132,7 @@ Set-Location ..
 
 在 backend/.env 中手动设置 LLM_BASE_URL=https://api.deepseek.com、LLM_MODEL=deepseek-flash 和 LLM_API_KEY。仅在本机后端填写自己的密钥，禁止贴入聊天、前端或版本库。旧环境不会自动换模型。2026-12-31 按 [模型与价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 与 [对话补全](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/) 核对，文档当前列出 deepseek-flash 和 deepseek-v4-pro，旧默认 deepseek-chat 未列入可用名称。默认使用 Flash 非思考模式，按输入缓存和输出分别计价，本站只记录 Token。
 
-首次从 0004 升级请先备份，按上面的迁移步骤升级至 0009。修改配置后在根目录执行 .\scripts\stop-dev.ps1 和 .\scripts\start-dev.ps1。在 [系统状态](http://localhost:5173/settings?tab=system) 查看配置和自己的调用记录。配置检测不会消费，也不能证明密钥有效。未配置时其他功能照常可用。
+首次从 0004 升级请先备份，按上面的迁移步骤升级至 0010。修改配置后在根目录执行 .\scripts\stop-dev.ps1 和 .\scripts\start-dev.ps1。在 [系统状态](http://localhost:5173/settings?tab=system) 查看配置和自己的调用记录。配置检测不会消费，也不能证明密钥有效。未配置时其他功能照常可用。
 
 在阅读器中选择同页文字，窄屏点“更多”，选择翻译、解释、概括或提问。核对摘录与输出语言，再点“确认发送”。这会把选段和主动填写的问题发送给外部 DeepSeek 服务，可能计费。可停止、返回原文、复制或另存批注。另存后仍须点击“保存标记”。未保存的回答随页面关闭或更换选段清除。管理员在 [管理后台](http://localhost:5173/admin) 核对脱敏记录。
 

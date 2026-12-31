@@ -25,6 +25,7 @@ from app.api.v1 import (
     retrieval,
     review,
     users,
+    writing,
 )
 from app.api.v1.system import router
 from app.core.config import ROOT, settings
@@ -67,7 +68,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.9.0",
+    version="0.10.0",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
@@ -94,6 +95,7 @@ for group in (
     retrieval.router,
     chat.router,
     review.router,
+    writing.router,
     comparison.router,
 ):
     app.include_router(group, prefix="/api/v1")

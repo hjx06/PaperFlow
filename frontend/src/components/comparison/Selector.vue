@@ -107,7 +107,7 @@ async function build(id: number) {
           <span>
             {{ b.title }}
             <small>
-              #{{ b.id }} · {{ b.authors || "作者未录入" }} · {{ b.year || "年份未知" }} ·
+              {{ [b.authors, b.year].filter(Boolean).join(" · ") }}
               {{ status[b.status] }}
             </small>
           </span>
@@ -117,9 +117,9 @@ async function build(id: number) {
           <RouterLink to="/library">前往文献库</RouterLink>
         </p>
       </div>
-      <h2>历史对比</h2>
+      <h2 id="history9">历史对比</h2>
       <div v-for="r in history" :key="r.id" class="entry9">
-        <RouterLink :to="'/comparison/' + r.id">{{ r.title }} · V{{ r.id }}</RouterLink>
+        <RouterLink :to="'/comparison/' + r.id">{{ r.title }}</RouterLink>
         <small>{{ states[r.state] }} · {{ r.updated.slice(0, 10) }}</small>
         <button @click="emit('remove', r.id)">删除</button>
       </div>
@@ -134,14 +134,16 @@ async function build(id: number) {
       <article v-for="(m, i) in plan.members" :key="i" class="pick9">
         <strong>{{ "ABCD"[i] }}　{{ chosen[i]?.title || "文献不可用" }}</strong>
         <small>
-          #{{ m.paper_id }} · {{ chosen[i]?.authors || "作者未知" }} ·
-          {{ chosen[i]?.year || "年份未知" }} · {{ status[chosen[i]?.status || "none"] }} · 索引
-          {{ chosen[i]?.version || "—" }}
+          {{
+            [chosen[i]?.authors, chosen[i]?.year, status[chosen[i]?.status || "none"]]
+              .filter(Boolean)
+              .join(" · ")
+          }}
         </small>
         <div class="bar9">
           <select v-model="m.review_id" :aria-label="'取材 ' + i">
             <option :value="null">本地章节取材</option>
-            <option v-for="v in chosen[i]?.reviews" :key="v" :value="v">精读 V{{ v }}</option>
+            <option v-for="v in chosen[i]?.reviews" :key="v" :value="v">精读记录 #{{ v }}</option>
           </select>
           <button :disabled="!i" @click="plan.members = move(plan.members, i, i - 1)">上移</button>
           <button
@@ -178,7 +180,7 @@ async function build(id: number) {
       />
       <div class="bar9">
         <button class="ink9" :disabled="!!missing || !!busy" @click="emit('create', plan)">
-          建立本地矩阵
+          整理对比材料
         </button>
         <small>{{ missing || "仅在本机取材，另存为独立版本。" }}</small>
       </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Capture from "@/components/writing/Capture.vue";
 import { computed } from "vue";
 import { labels, type Column, type Dim } from "@/api/comparison";
 import { difference } from "./format";
@@ -29,20 +30,26 @@ const visible = computed(() =>
           <b>{{ c.letter }}</b>
           <span :title="c.title">{{ c.title }}</span>
           <small>
-            {{ c.authors || "作者未知" }} · {{ c.year || "年份未知" }} · #{{ c.paper_id || "—" }}
+            {{ [c.authors, c.year].filter(Boolean).join(" · ") }}　{{
+              Object.keys(c.sources).length
+            }}
+            条证据
           </small>
           <small v-if="c.stale">来源已失效，请重新取证</small>
           <template v-else>
             <RouterLink v-if="c.review_id" :to="'/review/' + c.paper_id + '?v=' + c.review_id">
-              精读 V{{ c.review_id }}
+              打开精读
             </RouterLink>
             <small v-else>原文候选</small>
-            <small>
-              索引 {{ c.version }} · {{ c.mode === "hybrid" ? "混合" : "仅关键词" }} ·
-              {{ Object.keys(c.sources).length }} 条
-            </small>
             <details>
-              <summary>查看全部来源</summary>
+              <summary>来源详情</summary>
+              {{ c.title }}　文献 #{{ c.paper_id }}
+              <span v-if="c.review_id">精读记录 #{{ c.review_id }}</span>
+              <small>
+                索引 {{ c.version }} · {{ c.mode === "hybrid" ? "混合" : "仅关键词" }} ·
+                {{ Object.keys(c.sources).length }} 条
+              </small>
+
               <button
                 v-for="(s, k) in c.sources"
                 :key="k"
@@ -75,11 +82,14 @@ const visible = computed(() =>
             继续追问
           </button>
         </th>
-        <td v-for="c in cols" :key="c.letter">
+        <td v-for="c in cols" :key="c.letter" :data-paper="c.letter + ' · ' + c.title">
           <span v-if="!c.cells[d]?.length">{{ c.stale ? "引用失效" : "所选证据未覆盖" }}</span>
           <template v-for="(item, j) in c.cells[d]" :key="j">
             <component :is="j ? 'details' : 'div'" class="claim9">
-              <summary v-if="j">{{ item.kind }} · {{ item.text.slice(0, 32) }}…</summary>
+              <summary v-if="j">
+                {{ item.kind === c.cells[d]?.[j - 1]?.kind ? "" : item.kind + " · " }}
+                {{ item.text.slice(0, 32) }}…
+              </summary>
               <small v-else>{{ item.kind }}</small>
               <details v-if="item.text.length > 168">
                 <summary>{{ item.text.slice(0, 145) }}… 展开</summary>
@@ -95,6 +105,7 @@ const visible = computed(() =>
               >
                 [{{ k }}]
               </button>
+              <Capture :codes="item.refs" :summary="item.kind === '原文候选' ? '' : item.text" />
             </component>
           </template>
         </td>

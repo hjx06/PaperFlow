@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Capture from "@/components/writing/Capture.vue";
 import { computed, ref, onMounted, onBeforeUnmount, nextTick, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
@@ -129,7 +130,7 @@ function back() {
   const prev = history.state?.back;
   if (
     typeof prev === "string" &&
-    (/^\/(library|favorites|dashboard|retrieval|chat)(\?|$)/.test(prev) ||
+    (/^\/(library|favorites|dashboard|retrieval|chat|notes|reviews)(\?|$)/.test(prev) ||
       /^\/comparison\/[1-9]\d*$/.test(prev) ||
       new RegExp("^/(review|mindmap)/" + id + "(?:[?]v=[1-9][0-9]*)?$").test(prev))
   )
@@ -152,7 +153,18 @@ async function load() {
     paper.value = info;
     marks.value = list;
     let hit: Location | undefined;
-    if (route.query.evidence) {
+    if (route.query.proof) {
+      try {
+        const { api: fetchSource } = await import("@/api/writing");
+        const s = await fetchSource<import("@/api/writing").Source>(
+          "/research-sources/" + String(route.query.proof),
+        );
+        if (s.paper_id === id) hit = { page: s.page, quote: s.text, rects: s.boxes };
+        else say("来源与文献不符");
+      } catch {
+        say("来源已失效");
+      }
+    } else if (route.query.evidence) {
       try {
         hit = locationOf(await source(id, String(route.query.evidence), ctrl.signal));
       } catch (e) {
@@ -682,6 +694,7 @@ onBeforeUnmount(() => {
             </div>
             <button class="excerpt" @click="show(m)">{{ m.quote }}</button>
             <p v-if="m.note">{{ m.note }}</p>
+            <Capture kind="annotation" :parent="m.id" />
           </article>
         </template>
       </section>
@@ -705,6 +718,7 @@ onBeforeUnmount(() => {
         <MessageSquarePlus />
         写批注
       </button>
+      <Capture :key="selectedText.quote" kind="selection" :selection="selectedText" :parent="id" />
       <button class="aiMore" :aria-expanded="tools" @click="tools = !tools">更多</button>
       <div class="aiSelect" :class="{ expanded: tools }">
         <button v-for="(name, key) in actions" :key="key" @click="assist(key)">{{ name }}</button>

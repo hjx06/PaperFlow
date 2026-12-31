@@ -1,0 +1,4 @@
+interface:
+  display_name: "PaperFlow 文献综述"
+  short_description: "基于论文原文组织主题式综述，核对论点、实验条件和来源归属"
+  default_prompt: "使用 $paperflow-literature-review 复核这篇综述的论证结构、实验口径和引文。"

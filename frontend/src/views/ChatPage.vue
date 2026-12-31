@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Capture from "@/components/writing/Capture.vue";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useReviewQuestion } from "@/stores/review";
 import { useRouter, useRoute } from "vue-router";
@@ -625,6 +626,7 @@ async function copy(text: string) {
                         : "未完成"
                   }}
                 </small>
+                <Capture v-if="m.status === 'completed' && m.id > 0" kind="chat" :parent="m.id" />
                 <button @click="show(m)">来源 {{ m.sources.length }}</button>
                 <button v-if="m.content" @click="copy(m.content)">
                   <Copy />

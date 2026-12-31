@@ -10,6 +10,7 @@ from app.models.ai import Call
 from app.models.chat import Message
 from app.models.comparison import Run
 from app.models.review import Review
+from app.models.writing import Draft
 from app.schemas.ai import Filters, Record, Report
 
 
@@ -54,6 +55,12 @@ async def reserve(db: AsyncSession, uid: int, rid: str, action: str) -> Call:
 async def finish(call: Call) -> None:
     call.ended_at = now()
     async with sessions.begin() as db:
+        if call.action == "synthesis" and call.status != "completed":
+            await db.execute(
+                update(Draft)
+                .where(Draft.request_id == call.request_id, Draft.state == "running")
+                .values(state=call.status)
+            )
         if call.action == "paper_compare" and call.status != "completed":
             await db.execute(
                 update(Run)
@@ -78,6 +85,9 @@ async def finish(call: Call) -> None:
 
 async def recover() -> None:
     async with sessions.begin() as db:
+        await db.execute(
+            update(Draft).where(Draft.state == "running").values(state="failed")
+        )
         await db.execute(
             update(Run).where(Run.state == "running").values(state="failed")
         )

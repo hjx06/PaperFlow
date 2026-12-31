@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import Capture from "@/components/writing/Capture.vue";
 import { computed } from "vue";
 import type { Column, Pair } from "@/api/comparison";
-import { raw, conditions, delta } from "./format";
+import { phrase, raw, conditions, delta } from "./format";
 const props = defineProps<{
   cols: Column[];
   pairs: Pair[];
@@ -41,7 +42,8 @@ const headers: Record<string, string> = {
       <tr v-for="p in visible" :key="p.left + p.right">
         <td>
           <div v-for="key in [p.left, p.right]" :key="key">
-            <strong>{{ key }} · {{ raw(rows[key]) }}</strong>
+            <strong>{{ key[0] }} · {{ raw(rows[key]) }}</strong>
+            <small>实验行 {{ key }}</small>
             <button
               v-for="k in rows[key].refs"
               :key="k"
@@ -55,9 +57,19 @@ const headers: Record<string, string> = {
         <td>
           <b>{{ p.state }}</b>
         </td>
-        <td>{{ p.reason }}</td>
         <td>
-          {{ delta(p, base) }}
+          <details>
+            <summary>{{ p.reason.split("；")[0].split("（")[0] }}</summary>
+            {{ p.reason }}
+          </details>
+        </td>
+        <td>
+          <strong>{{ phrase(p, base) }}</strong>
+          <small v-if="p.state === '条件一致'">{{ delta(p, base) }}</small>
+          <Capture
+            :codes="[...new Set([...rows[p.left].refs, ...rows[p.right].refs])]"
+            :summary="phrase(p, base) + ' · ' + p.reason"
+          />
           <button @click="emit('ask', '实验条件和指标可比性', [p.left[0], p.right[0]])">
             继续追问
           </button>

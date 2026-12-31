@@ -28,6 +28,21 @@ export function delta(pair: Pair, base: string) {
     pair.unit
   );
 }
+export function phrase(p: Pair, base: string) {
+  if (p.state !== "条件一致") return p.state === "待核实" ? "尚未核实" : "无法比较";
+  if (![p.left[0], p.right[0]].includes(base)) return "请选择本组基准";
+  const other = base === p.left[0] ? p.right[0] : p.left[0];
+  const value = String(base === p.left[0] ? p.delta : p.reverse);
+  if (Number(value) === 0) return other + " 与 " + base + " 相同";
+  return (
+    other +
+    " 比 " +
+    base +
+    (value.startsWith("-") ? " 低 " : " 高 ") +
+    value.replace(/^-/, "") +
+    (p.unit === "百分点" ? " 个百分点" : " " + p.unit)
+  );
+}
 export function raw(r: Row) {
   return r.value + (r.unit && !r.value.endsWith(r.unit) ? r.unit : "");
 }
@@ -155,14 +170,16 @@ export function output(data: Detail, base: string, labels: Record<Dim, string>, 
           p.state,
           p.reason,
           base,
-          delta(p, base),
+          phrase(p, base) + " · " + delta(p, base),
         ]);
     }
   }
   if (csv) return "\uFEFF" + rows.map((a) => a.map(csvField).join(",")).join("\r\n");
   lines.push(
     "## 实验条件",
-    ...data.pairs.map((p) => md([p.left, p.right, p.state, p.reason, delta(p, base)].join(" · "))),
+    ...data.pairs.map((p) =>
+      md([p.left, p.right, p.state, p.reason, phrase(p, base), delta(p, base)].join(" · ")),
+    ),
     "## 综合分析",
   );
   if (!data.analysis.length)

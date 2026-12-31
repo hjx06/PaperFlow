@@ -1,6 +1,6 @@
-# PaperFlow API 0.9.0
+# PaperFlow API 0.10.0
 
-开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 91 个操作，其中第九阶段新增 11 个。
+开发代理与后端共用前缀 /api/v1。以下路径省略前缀。交互文档位于 http://127.0.0.1:8000/docs，完整类型、必填字段和返回结构见 /openapi.json。共 114 个操作，其中第十阶段新增 23 个。
 
 ## 调用规则
 
@@ -267,3 +267,28 @@ POST SSE 开始前可返回 JSON 错误。握手后依次发送 meta、多个 de
 |POST /{id}/stream|{ticket, confirmed:true, keys:["A1","B1"]}，按预览顺序，至少每篇一条。沿用 SSE，断开表示停止。完成后 GET 读取已验证的结果|
 
 无权访问记录返回 404，输入或勾选组合非法返回 422，过期、冲突、来源变化及无法保留整块证据返回 409。未配置模型返回 503。限流与超时沿用 429、504 或流中错误事件。AI 统计新增 paper_compare。精读结果行新增可选 note，服务端补充 field_refs、number、normalized_unit 和 pending。
+
+## 第十阶段科研成果
+
+下表相对 /api/v1。均需当前用户身份，普通结果采用统一包装。管理员不能直接访问他人材料。权限缺失返回 404，范围、版本和过期冲突返回 409，类型或字段错误返回 422。
+
+|资源|方法和协议|
+|---|---|
+|/note-topics、/note-topics/{id}|GET 专题，POST 提交 name，DELETE 删除指定专题|
+|/notes/annotations|GET page，每页 20 条可转存批注|
+|/notes/capture|POST kind、parent、codes、可选 summary、separate，selection 另带选区。返回 id 与 duplicate。kind 为 selection、annotation、chat、review、comparison 或 chunk|
+|/notes|GET page、q、topic、tag、paper、kind、favorite、deleted，每页 15 条。POST 创建个人笔记|
+|/notes/{id}|GET note 与 sources。PUT 提交 Personal 全量字段和 revision，包含引用增删、转移、收藏、软删除与恢复|
+|/notes/bundle、/notes/export|GET 重复 ids 参数，最多 50 条。前者返回笔记及核验来源，后者原生下载|
+|/research-sources/{code}|GET 已授权的单条来源及定位坐标|
+|/syntheses|GET page，每页 15 条。POST Manuscript 创建工作稿|
+|/syntheses/{id}|GET 可选 v 指定历史，返回 doc、sources、current、state、versions。PUT 全量稿件及 revision，DELETE 删除及级联清理历史|
+|/syntheses/{id}/restore|POST 查询参数 v 和 revision，采用候选或恢复指定历史|
+|/syntheses/{id}/prepare|POST revision 与可选 section，返回十分钟 ticket、题录、提纲、items、personal、预算和模型。DELETE 查询参数 ticket 取消|
+|/syntheses/{id}/stream|POST ticket、confirmed=true、按原序 keys 和可选 private 笔记 ID。SSE 传输阶段、完成或错误，断开停止。完成后重新 GET 候选。个人和管理端可筛选 synthesis|
+|/syntheses/{id}/export|GET 可选 v。与笔记导出共用 fmt=docx、xlsx 或 md，appendix 控制 Word 附表|
+|/comparisons/{id}/export|GET 可选 base=A 到 D，下载 Excel，保留原有 CSV 和 Markdown|
+
+第二轮兼容新增 Manuscript.strategy、章节 task 及 target（0 为自动分配）、段落 kind。prepare 的 outline 各项含 title、task、target、keys，另提供 neighbors、previous 和目标篇幅。stream 可选 previous 为本次预览中前一节的段落 ID 数组，默认空。排除任何来源后禁止同时携带前文与私人笔记。整篇按论文覆盖，单节依据确认后的论文分组；材料顺序、版本、用户、模型、任务、预算在后端复查。下载与旧稿接口沿用。
+
+下载使用附件响应和 no-store，过期摘录不导出。无密钥拒绝外发，预算不足需调整材料。票据绑定材料和版本，准备与取消不消耗用量。

@@ -29,6 +29,7 @@ class AssistantResponse(Response):
         data: Selection | tuple[str, str],
         call: Call,
         turn: tuple[int, int] | None = None,
+        synthesis: tuple | None = None,
         comparison: tuple[int, list[str], list[str]] | None = None,
         review: tuple[int, list[Evidence]] | None = None,
     ):
@@ -42,6 +43,7 @@ class AssistantResponse(Response):
         self.turn = turn
         self.review = review
         self.comparison = comparison
+        self.synthesis = synthesis
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         async def disconnected() -> None:
@@ -109,7 +111,7 @@ class AssistantResponse(Response):
                                 if monotonic() - checkpoint >= 0.6:
                                     await persist(self.turn, call, answer)
                                     checkpoint = monotonic()
-                            if self.review or self.comparison:
+                            if self.review or self.comparison or self.synthesis:
                                 answer += part.text
                                 if len(answer) > 36000:
                                     raise ModelError("structure", "报告过长，未发布")
@@ -120,6 +122,13 @@ class AssistantResponse(Response):
                         for key in ("input_tokens", "output_tokens", "total_tokens"):
                             if getattr(part, key) is not None:
                                 setattr(call, key, getattr(part, key))
+                if self.synthesis and not truncated:
+                    from app.services.synthesis import publish
+
+                    await event("phase", stage="核验引用并保存候选稿")
+                    await publish(
+                        call.user_id, call.request_id, answer, *self.synthesis
+                    )
                 if self.comparison and not truncated:
                     from app.repositories.comparison import publish_analysis
                     from app.services.comparison import validate

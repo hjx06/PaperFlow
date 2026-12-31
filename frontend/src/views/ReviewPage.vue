@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Capture from "@/components/writing/Capture.vue";
 import { computed, ref, watch, onBeforeUnmount, nextTick } from "vue";
 import { useRouter, useRoute, onBeforeRouteLeave } from "vue-router";
 import { BookOpenText, Network, X } from "lucide-vue-next";
@@ -588,6 +589,12 @@ async function exportReport() {
                       {{ field || "—" }}
                     </td>
                     <td>
+                      <Capture
+                        kind="review"
+                        :parent="v.id"
+                        :codes="r.refs"
+                        :summary="[r.dataset, r.method, r.metric, r.value, r.unit].join(' ')"
+                      />
                       <button v-for="n in r.refs" :key="n" @click="cite(n)">[{{ n }}]</button>
                       <button @click="open(v.id, true, 'results-' + i)">导图</button>
                     </td>
@@ -601,6 +608,13 @@ async function exportReport() {
               <button v-for="n in r.refs" :key="n" class="reviewRef" @click="cite(n)">
                 [{{ n }}]
               </button>
+              <Capture
+                v-if="r.refs.length"
+                kind="review"
+                :parent="v.id"
+                :codes="r.refs"
+                :summary="r.text"
+              />
               <button v-if="s.key === 'questions'" @click="ask(r.text)">带入问答</button>
               <button @click="open(v.id, true, r.id)">导图 ↗</button>
             </p>

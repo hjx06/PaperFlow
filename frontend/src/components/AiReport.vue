@@ -76,6 +76,7 @@ const actions = {
   rag_qa: "文献问答",
   paper_review: "论文精读",
   paper_compare: "文献对比",
+  synthesis: "综述写作",
 };
 type Action = keyof typeof actions;
 </script>

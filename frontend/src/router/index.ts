@@ -42,6 +42,8 @@ export const pages = [
 import type { Component } from "vue";
 const views: Record<string, () => Promise<{ default: Component }>> = {
   "mindmap/:id": () => import("@/views/ReviewPage.vue"),
+  notes: () => import("@/views/NotesPage.vue"),
+  reviews: () => import("@/views/WritingPage.vue"),
   comparison: () => import("@/views/ComparisonPage.vue"),
   chat: () => import("@/views/ChatPage.vue"),
   retrieval: () => import("@/views/RetrievalPage.vue"),

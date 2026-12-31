@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Capture from "@/components/writing/Capture.vue";
+import { risk } from "@/components/writing/structure";
 import { labels, type Detail } from "@/api/comparison";
 defineProps<{ data: Detail }>();
 const emit = defineEmits<{ cite: [string, string[]]; ask: [string, string[]] }>();
@@ -17,6 +19,8 @@ const emit = defineEmits<{ cite: [string, string[]]; ask: [string, string[]] }>(
       <p v-for="p in f.parts" :key="p.member">
         <b>{{ p.member }}</b>
         　{{ p.text }}
+        <small v-if="risk(p.text)">{{ risk(p.text) }}</small>
+        <Capture :codes="p.refs" :summary="p.text" />
         <button v-for="k in p.refs" :key="k" :data-source="k" @click="emit('cite', k, p.refs)">
           [{{ k }}]
         </button>

@@ -16,6 +16,7 @@ import {
 } from "@/api/comparison";
 import { download } from "@/components/review/map";
 import { move, output, source } from "@/components/comparison/format";
+import { file, api } from "@/api/writing";
 import { useAuth } from "@/stores/auth";
 import { useReviewQuestion } from "@/stores/review";
 import Selector from "@/components/comparison/Selector.vue";
@@ -62,7 +63,26 @@ const cols = computed(() =>
   view.value.order.map((l) => data.value?.columns.find((c) => c.letter === l)).filter((c) => !!c),
 );
 let attempt = 0;
+function write() {
+  void run(async () => {
+    const ids = [];
+    for (const c of cols.value) {
+      if (c.stale) continue;
+      const codes = Object.keys(c.sources);
+      if (!codes.length) continue;
+      const n = await api<{ id: number }>("/notes/capture", "POST", {
+        kind: "comparison",
+        parent: data.value!.id,
+        codes,
+      });
+      ids.push(n.id);
+    }
+    if (ids.length) await router.push({ path: "/reviews", query: { notes: ids.join(",") } });
+  }, "按篇保存材料");
+}
 function close() {
+  if (item.value && focusIndex >= 0)
+    scroller.value?.querySelectorAll("button")[focusIndex]?.focus({ preventScroll: true });
   attempt++;
   item.value = undefined;
 }
@@ -173,6 +193,8 @@ async function setup() {
           }))
       : [];
     initial.value = { members, dimensions: [...dims], question: "" };
+    await nextTick();
+    if (route.hash === "#history9") document.getElementById("history9")?.scrollIntoView();
   });
 }
 watch(
@@ -393,13 +415,26 @@ watch(
       />
       <template v-else>
         <div class="bar9 top9">
-          <RouterLink to="/comparison">选文与历史</RouterLink>
-          <h1>{{ data.title }}</h1>
-          <small>V{{ data.id }} · {{ states[data.state] }}</small>
-          <button @click="rename">重命名</button>
-          <button @click="edit">调整范围</button>
-          <button @click="create()">另存新版</button>
-          <button @click="remove(data.id)">删除</button>
+          <RouterLink to="/comparison">选择文献</RouterLink>
+          <RouterLink to="/comparison#history9">历史对比</RouterLink>
+          <details class="title10">
+            <summary>
+              {{ data.question && /^\d 篇文献对比$/.test(data.title) ? data.question : data.title }}
+            </summary>
+            {{ data.question || data.title }}
+          </details>
+          <button v-if="data.state === 'completed'" class="ink9" @click="view.tab = 2">
+            查看分析
+          </button>
+          <details class="more10">
+            <summary>更多</summary>
+            <div>
+              <button @click="rename">重命名</button>
+              <button @click="edit">调整范围</button>
+              <button @click="create()">另存新版</button>
+              <button @click="remove(data.id)">删除</button>
+            </div>
+          </details>
           <button
             v-if="data.state !== 'completed'"
             class="ink9"
@@ -416,14 +451,14 @@ watch(
               })
             "
           >
-            预览分析材料
+            核对材料并分析
           </button>
         </div>
         <small v-if="!data.configured">DeepSeek 未配置，本地矩阵、核对与导出可用。</small>
         <small v-if="data.columns.some((c) => c.stale)">
           部分来源失效，相关内容已停用。请调整范围或重新取证。
         </small>
-        <p v-if="data.question" class="question9">{{ data.question }}</p>
+        <small>{{ states[data.state] }}</small>
         <div class="bar9 tabs9">
           <button
             v-for="(name, i) in tabs"
@@ -433,7 +468,13 @@ watch(
           >
             {{ name }}
           </button>
+          <button title="按篇保存全部有效来源到笔记并打开综述提纲" @click="write">
+            存入笔记并写综述
+          </button>
           <small>导出全部</small>
+          <button @click="run(() => file(path + '/export?base=' + view.base, 'xlsx'))">
+            Excel
+          </button>
           <button @click="exportFile(false)">Markdown</button>
           <button @click="exportFile(true)">CSV</button>
         </div>
@@ -445,7 +486,7 @@ watch(
             </select>
             <label>
               <input v-model="view.different" type="checkbox" />
-              只看差异（按文本）
+              <span title="逐行比较文字内容，不判断语义是否相同">隐藏内容相同的行</span>
             </label>
           </template>
           <template v-else>

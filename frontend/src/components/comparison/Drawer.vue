@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Capture from "@/components/writing/Capture.vue";
 import type { Evidence } from "@/api/retrieval";
 defineProps<{ item: Evidence; code: string; refs: string[]; group: string }>();
 const emit = defineEmits<{ close: []; cite: [string, string[]]; jump: [] }>();
@@ -19,6 +20,7 @@ const emit = defineEmits<{ close: []; cite: [string, string[]]; jump: [] }>();
     </div>
     <small>{{ item.section || group }} · 第 {{ item.page }} 页 · 来源有效</small>
     <blockquote>{{ item.text }}</blockquote>
+    <Capture :key="code" :codes="[code]" />
     <button class="ink9" @click="emit('jump')">查看原文</button>
   </section>
 </template>

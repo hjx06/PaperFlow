@@ -396,3 +396,87 @@ CREATE TABLE comparison_members (
 CREATE INDEX ix_member_owner_run ON comparison_members (user_id, run_id);
 
 UPDATE alembic_version SET version_num='0009' WHERE alembic_version.version_num = '0008';
+
+-- Running upgrade 0009 -> 0010
+
+CREATE TABLE note_topics (
+    name VARCHAR(64) NOT NULL,
+    id INTEGER NOT NULL AUTO_INCREMENT,
+    user_id INTEGER NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (id),
+    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE,
+    UNIQUE (user_id, name)
+)CHARSET=utf8mb4;
+
+CREATE TABLE syntheses (
+    revision INTEGER NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    state VARCHAR(16) NOT NULL,
+    ticket VARCHAR(32),
+    expires DATETIME,
+    offer JSON,
+    request_id VARCHAR(32),
+    id INTEGER NOT NULL AUTO_INCREMENT,
+    user_id INTEGER NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (id),
+    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE,
+    UNIQUE (request_id),
+    UNIQUE (ticket)
+)CHARSET=utf8mb4;
+
+CREATE INDEX ix_writing_recent ON syntheses (user_id, updated_at);
+
+CREATE TABLE research_notes (
+    title VARCHAR(150) NOT NULL,
+    body TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    edited BOOL NOT NULL,
+    favorite BOOL NOT NULL,
+    deleted BOOL NOT NULL,
+    tags JSON NOT NULL,
+    refs JSON NOT NULL,
+    topic INTEGER,
+    revision INTEGER NOT NULL,
+    id INTEGER NOT NULL AUTO_INCREMENT,
+    user_id INTEGER NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (id),
+    FOREIGN KEY(topic) REFERENCES note_topics (id) ON DELETE SET NULL,
+    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+)CHARSET=utf8mb4;
+
+CREATE INDEX ix_notes_recent ON research_notes (user_id, deleted, updated_at, id);
+
+CREATE TABLE synthesis_versions (
+    draft_id INTEGER NOT NULL,
+    revision INTEGER NOT NULL,
+    label VARCHAR(80) NOT NULL,
+    content JSON NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (draft_id, revision),
+    FOREIGN KEY(draft_id) REFERENCES syntheses (id) ON DELETE CASCADE
+)CHARSET=utf8mb4;
+
+CREATE TABLE research_sources (
+    `key` VARCHAR(32) NOT NULL,
+    user_id INTEGER NOT NULL,
+    paper_id INTEGER NOT NULL,
+    kind VARCHAR(16) NOT NULL,
+    parent INTEGER NOT NULL,
+    code VARCHAR(40) NOT NULL,
+    locator JSON NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT now(),
+    updated_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (`key`),
+    FOREIGN KEY(user_id, paper_id) REFERENCES papers (user_id, id) ON DELETE CASCADE
+)CHARSET=utf8mb4;
+
+CREATE INDEX ix_source_paper ON research_sources (user_id, paper_id);
+
+UPDATE alembic_version SET version_num='0010' WHERE alembic_version.version_num = '0009';

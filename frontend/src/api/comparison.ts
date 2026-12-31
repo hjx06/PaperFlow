@@ -12,7 +12,7 @@ export const labels = {
 export type Dim = keyof typeof labels;
 export const dims = Object.keys(labels) as Dim[];
 export const states: Record<string, string> = {
-  local: "本地矩阵",
+  local: "已整理文献，尚未生成综合分析",
   running: "正在分析",
   completed: "已发布分析",
   stopped: "已停止",

@@ -128,7 +128,7 @@ async def collect(uid: int, pid: int) -> tuple[list[Evidence], list[dict], dict]
                     "训练设置",
                     r"training the|loss function|positive and negative|训练过程",
                 ),
-                ("评测定义", r"measured as|evaluated with|评价指标|指标定义"),
+                ("评测定义", r"fraction of ques-?\s*tions|proportion of questions|measured as|evaluated with|评价指标|指标定义"),
                 (
                     "方法细节",
                     r"independently|jointly|architecture consists|our .*?uses a|训练策略|编码器",

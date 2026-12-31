@@ -1,4 +1,4 @@
-# PaperFlow 0.9.0 架构
+# PaperFlow 0.10.0 架构
 
 前端使用 Vue、Pinia、Vue Router 和 Axios。Vite 将 /api 转发给 FastAPI，后端采用模块化单体。MySQL 8 保存账号、偏好与会话，storage/avatars 保存处理后的头像。第一阶段的服务探测、请求 ID、异常包装和异步连接池继续使用。
 
@@ -83,3 +83,11 @@ ReviewPage 负责选文、历史和来源，ReviewMap 管理草稿、视口与�
 ComparisonPage 组合 Selector、Matrix、Metrics、Confirm、Insights 和 Drawer。页面只保存显示偏好与来源键，服务端确定列、指标对和证据。当用户调整范围或另存时，新建独立版本。追问通过 Pinia 和 papers 参数指定有序范围，进入问答不发送请求给模型。
 
 repositories/comparison 依次按论文复用完整精读版本或 review.collect。索引就绪采用 BGE-M3、BM25、RRF，缺失时退回关键词。读取时按用户批查有效论文、报告和块，用版本、归属和 digest 核对。services/metrics 规范化并逐对判定。services/comparison 按维度选择各篇完整块，按模型、输入、输出上限与来源摘要绑定票据。确认时加锁复验，重建最小输入，复用 reserve 和 AssistantResponse，调用期间不持有事务。结构化输出通过 Analysis 和引用校验，落库前再次核验。错误不发布半截内容。详见[实验记录](comparison-evaluation.md)。
+
+## 第十阶段写作
+
+Capture 从现有业务界面传入来源标识。repositories/writing 负责授权、来源清单和保存快照，复用检索、单篇精读及对比的定位逻辑。阅读选区通过 PyMuPDF 原页行框和选区文字交叉检查。ReaderPage 使用站内 proof 参数重新取回位置，临时高亮不创建批注。笔记编辑防抖 900 毫秒，冲突可重新载入或另存副本。
+
+WritingPage 按段落组织正文，structure.ts 依据首次出现的 paper_id 顺序编号。手动修订改变状态。独立补证沿用单篇检索，明确加入后进入来源池。services/synthesis 生成材料摘要并核对预算，排除原文后禁止混发个人文字。确认加锁后释放事务，复用 AssistantResponse 和 DeepSeek。单篇推断和多篇推断按真实引用归属区分，明确跨篇陈述缺第二篇时拒绝发布。重新鉴权及校验通过后写入独立候选版本。重写仅更新选定章节。
+
+services/outputs 在内存中从同一次鉴权结果重新计算引用序号。Word 使用原生标题、页码和可选核对表，Excel 按字符串写入，Markdown 转义。GB/T 7714 顺序编码采用常用简化格式，支持期刊 J、会议 C、专著 M、未知 Z；题录补录随稿保存并记录依据。缺少出版社、出版地或完整刊期时省略，出版页码只取明确补录值。详见[实际联调记录](research-output-evaluation.md)。
